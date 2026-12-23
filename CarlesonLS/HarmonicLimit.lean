@@ -38,9 +38,169 @@ noncomputable def metricLaplacian (g : EuclideanSpace ℝ ι → Matrix ι ι �
     (u : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) : ℝ :=
   (√(g x).det)⁻¹ * divForm (fun y ↦ √(g y).det • (g y)⁻¹) u x
 
+section Helpers
+
+variable {X Y : Type*} [TopologicalSpace X] [UniformSpace Y] {Ω : Set X} {F : ℕ → X → Y} {f : X → Y}
+
+/-- Locally uniform convergence on an open set to a continuous function gives joint
+convergence in the index and the point. -/
+private lemma tendsto_prod_of_locallyUniformlyOn (hΩ : IsOpen Ω)
+    (h : TendstoLocallyUniformlyOn F f atTop Ω) (hf : ContinuousOn f Ω) {x : X} (hx : x ∈ Ω) :
+    Tendsto (fun q : ℕ × X ↦ F q.1 q.2) (atTop ×ˢ 𝓝 x) (𝓝 (f x)) := by
+  have h1 := tendstoLocallyUniformlyOn_iff_forall_tendsto.1 h x hx
+  rw [hΩ.nhdsWithin_eq hx] at h1
+  exact ((hf.continuousAt (hΩ.mem_nhds hx)).tendsto.comp tendsto_snd).congr_uniformity h1
+
+/-- Joint convergence in the index and the point gives locally uniform convergence. -/
+private lemma locallyUniformlyOn_of_tendsto_prod (hΩ : IsOpen Ω) (hf : ContinuousOn f Ω)
+    (h : ∀ x ∈ Ω, Tendsto (fun q : ℕ × X ↦ F q.1 q.2) (atTop ×ˢ 𝓝 x) (𝓝 (f x))) :
+    TendstoLocallyUniformlyOn F f atTop Ω := by
+  refine tendstoLocallyUniformlyOn_iff_forall_tendsto.2 fun x hx ↦ ?_
+  rw [hΩ.nhdsWithin_eq hx]
+  exact (((hf.continuousAt (hΩ.mem_nhds hx)).tendsto.comp tendsto_snd).prodMk_nhds
+    (h x hx)).mono_right (nhds_le_uniformity _)
+
+end Helpers
+
+omit [DecidableEq ι] in
+private lemma contDiff_of_contDiffAt_tsupport {g : EuclideanSpace ℝ ι → ℝ}
+    (h : ∀ x ∈ tsupport g, ContDiffAt ℝ 1 g x) : ContDiff ℝ 1 g := by
+  refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
+  by_cases hx : x ∈ tsupport g
+  · exact h x hx
+  · exact contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hx)
+
+omit [DecidableEq ι] in
+/-- Integration by parts for a function `C¹` on an open set `Ω` against a `C¹` function with
+compact support in `Ω`. -/
+private lemma integral_mul_fderiv_of_tsupport_subset {Ω : Set (EuclideanSpace ℝ ι)}
+    (hΩ : IsOpen Ω) {f g : EuclideanSpace ℝ ι → ℝ} (hf : ContDiffOn ℝ 1 f Ω)
+    (hg : ContDiff ℝ 1 g) (hc : HasCompactSupport g) (hs : tsupport g ⊆ Ω)
+    (v : EuclideanSpace ℝ ι) :
+    ∫ x, f x * fderiv ℝ g x v = -∫ x, fderiv ℝ f x v * g x := by
+  have hg' : Continuous fun x ↦ fderiv ℝ g x v :=
+    (hg.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hsg' : tsupport (fun x ↦ fderiv ℝ g x v) ⊆ tsupport g := tsupport_fderiv_apply_subset ℝ v
+  have hf' : ContinuousOn (fun x ↦ fderiv ℝ f x v) Ω :=
+    (hf.continuousOn_fderiv_of_isOpen hΩ le_rfl).clm_apply continuousOn_const
+  -- a product of a function continuous on `Ω` with one supported in `tsupport g` is integrable
+  have key : ∀ a b : EuclideanSpace ℝ ι → ℝ, ContinuousOn a Ω → Continuous b →
+      tsupport b ⊆ tsupport g → Integrable fun x ↦ a x * b x := by
+    intro a b ha hb hsb
+    have hsub : tsupport (fun x ↦ a x * b x) ⊆ tsupport b := tsupport_mul_subset_right
+    refine Continuous.integrable_of_hasCompactSupport ?_
+      (hc.of_isClosed_subset (isClosed_tsupport _) (hsub.trans hsb))
+    refine continuous_of_tsupport fun x hx ↦ ?_
+    exact (ha.continuousAt (hΩ.mem_nhds (hs (hsb (hsub hx))))).mul hb.continuousAt
+  have h1 := key _ _ hf' hg.continuous subset_rfl
+  have h2 := key _ _ hf.continuousOn hg' hsg'
+  have h3 := key _ _ hf.continuousOn hg.continuous subset_rfl
+  have hsub : tsupport (fun x ↦ f x * g x) ⊆ tsupport g := tsupport_mul_subset_right
+  have hfg : ContDiff ℝ 1 fun x ↦ f x * g x :=
+    contDiff_of_contDiffAt_tsupport fun x hx ↦
+      (hf.contDiffAt (hΩ.mem_nhds (hs (hsub hx)))).mul hg.contDiffAt
+  have hder : ∀ x, fderiv ℝ (fun y ↦ f y * g y) x v =
+      f x * fderiv ℝ g x v + fderiv ℝ f x v * g x := by
+    intro x
+    by_cases hx : x ∈ tsupport g
+    · rw [fderiv_fun_mul ((hf.contDiffAt (hΩ.mem_nhds (hs hx))).differentiableAt one_ne_zero)
+        (hg.differentiable one_ne_zero x)]
+      simp [mul_comm]
+    · rw [fderiv_of_notMem_tsupport ℝ (fun h ↦ hx (hsub h)), fderiv_of_notMem_tsupport ℝ hx,
+        image_eq_zero_of_notMem_tsupport hx]
+      simp
+  have hzero : ∫ x, fderiv ℝ (fun y ↦ f y * g y) x v = 0 := by
+    have h := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (v := v)
+      (f := fun x ↦ f x * g x) (g := fun _ ↦ (1 : ℝ))
+      (by simp only [mul_one, hder]; exact h2.add h1) (by simp) (by simpa using h3)
+      (fun x _ ↦ hfg.differentiable one_ne_zero x) (fun _ _ ↦ differentiableAt_const _)
+    simpa using h.symm
+  simp_rw [hder] at hzero
+  rw [integral_add h2 h1] at hzero
+  linarith
+
+/-- The operator `∑ ∂_i (A_{ij} ∂_j ·)` is adjoint to the one of the transposed matrix. -/
+private lemma integral_mul_divForm_transpose_eq {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω)
+    {A : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {G φ : EuclideanSpace ℝ ι → ℝ}
+    (hA : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ A x i j) Ω) (hG : ContDiffOn ℝ 2 G Ω)
+    (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
+    ∫ x, G x * divForm (fun y ↦ (A y).transpose) φ x = ∫ x, φ x * divForm A G x := by
+  set e : ι → EuclideanSpace ℝ ι := fun i ↦ EuclideanSpace.single i 1
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hdφ : ∀ i, ContDiff ℝ 1 fun x ↦ fderiv ℝ φ x (e i) := fun i ↦
+    ((hφ.of_le (WithTop.coe_le_coe.2 le_top : (2 : ℕ∞ω) ≤ ∞)).fderiv_right
+      (m := 1) le_rfl).clm_apply contDiff_const
+  have hdG : ∀ j, ContDiffOn ℝ 1 (fun x ↦ fderiv ℝ G x (e j)) Ω := fun j ↦
+    (hG.fderiv_of_isOpen hΩ le_rfl).clm_apply contDiffOn_const
+  -- the functions `g i j = A_{ij} ∂_i φ`
+  set g : ι → ι → EuclideanSpace ℝ ι → ℝ := fun i j x ↦ A x i j * fderiv ℝ φ x (e i) with hg_def
+  have hsg : ∀ i j, tsupport (g i j) ⊆ tsupport φ := fun i j ↦
+    (tsupport_mul_subset_right (f := fun x ↦ A x i j)).trans (tsupport_fderiv_apply_subset ℝ (e i))
+  have hg : ∀ i j, ContDiff ℝ 1 (g i j) := fun i j ↦
+    contDiff_of_contDiffAt_tsupport fun x hx ↦
+      ((hA i j).contDiffAt (hΩ.mem_nhds (hs (hsg i j hx)))).mul (hdφ i).contDiffAt
+  have hgc : ∀ i j, HasCompactSupport (g i j) := fun i j ↦
+    hc.of_isClosed_subset (isClosed_tsupport _) (hsg i j)
+  have hX : ∀ i, ContDiffOn ℝ 1 (fun x ↦ ∑ j, A x i j * fderiv ℝ G x (e j)) Ω := fun i ↦
+    ContDiffOn.sum fun j _ ↦ (hA i j).mul (hdG j)
+  -- integrability
+  have key : ∀ a b : EuclideanSpace ℝ ι → ℝ, ContinuousOn a Ω → Continuous b →
+      tsupport b ⊆ tsupport φ → Integrable fun x ↦ a x * b x := by
+    intro a b ha hb hsb
+    have hsub : tsupport (fun x ↦ a x * b x) ⊆ tsupport b := tsupport_mul_subset_right
+    refine Continuous.integrable_of_hasCompactSupport ?_
+      (hc.of_isClosed_subset (isClosed_tsupport _) (hsub.trans hsb))
+    refine continuous_of_tsupport fun x hx ↦ ?_
+    exact (ha.continuousAt (hΩ.mem_nhds (hs (hsb (hsub hx))))).mul hb.continuousAt
+  have hdg : ∀ i j, Continuous fun x ↦ fderiv ℝ (g i j) x (e j) := fun i j ↦
+    ((hg i j).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hsdg : ∀ i j, tsupport (fun x ↦ fderiv ℝ (g i j) x (e j)) ⊆ tsupport φ := fun i j ↦
+    (tsupport_fderiv_apply_subset ℝ (e j)).trans (hsg i j)
+  have hint1 : ∀ i j, Integrable fun x ↦ G x * fderiv ℝ (g i j) x (e j) := fun i j ↦
+    key _ _ hG.continuousOn (hdg i j) (hsdg i j)
+  have hint2 : ∀ i j, Integrable fun x ↦ fderiv ℝ G x (e j) * g i j x := fun i j ↦
+    key _ _ (hdG j).continuousOn (hg i j).continuous (hsg i j)
+  have hint3 : ∀ i, Integrable fun x ↦
+      fderiv ℝ (fun y ↦ ∑ j, A y i j * fderiv ℝ G y (e j)) x (e i) * φ x := fun i ↦
+    key _ _ (((hX i).continuousOn_fderiv_of_isOpen hΩ le_rfl).clm_apply continuousOn_const)
+      hφ.continuous subset_rfl
+  -- the left-hand side
+  have hL : ∀ x, G x * divForm (fun y ↦ (A y).transpose) φ x =
+      ∑ j, ∑ i, G x * fderiv ℝ (g i j) x (e j) := by
+    intro x
+    rw [divForm, Finset.mul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    change G x * fderiv ℝ (fun y ↦ ∑ i, g i j y) x (e j) = _
+    rw [fderiv_fun_sum fun i _ ↦ (hg i j).differentiable one_ne_zero x, sum_apply,
+      Finset.mul_sum]
+  have hR : ∀ x, φ x * divForm A G x =
+      ∑ i, fderiv ℝ (fun y ↦ ∑ j, A y i j * fderiv ℝ G y (e j)) x (e i) * φ x := by
+    intro x
+    rw [divForm, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
+  simp_rw [hL, hR]
+  rw [integral_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun i _ ↦ hint1 i j,
+    integral_finsetSum _ fun i _ ↦ hint3 i]
+  simp_rw [integral_finsetSum _ fun i _ ↦ hint1 i _]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h1 : ∀ j, ∫ x, G x * fderiv ℝ (g i j) x (e j) = -∫ x, fderiv ℝ G x (e j) * g i j x :=
+    fun j ↦ integral_mul_fderiv_of_tsupport_subset hΩ (hG.of_le one_le_two) (hg i j) (hgc i j)
+      ((hsg i j).trans hs) (e j)
+  have h2 := integral_mul_fderiv_of_tsupport_subset hΩ (hX i) hφ1 hc hs (e i)
+  rw [Finset.sum_congr rfl fun j _ ↦ h1 j, Finset.sum_neg_distrib,
+    ← integral_finsetSum _ fun j _ ↦ hint2 i j]
+  have h3 : ∀ x, ∑ j, fderiv ℝ G x (e j) * g i j x =
+      (∑ j, A x i j * fderiv ℝ G x (e j)) * fderiv ℝ φ x (e i) := by
+    intro x
+    rw [Finset.sum_mul]
+    exact Finset.sum_congr rfl fun j _ ↦ by simp only [hg_def]; ring
+  simp_rw [h3]
+  rw [h2, neg_neg]
+
 /-- **Remark 5.10**, in weak form. Let `A^n → A₀` and `H_n → H` locally uniformly, `A^n` with its
-first derivatives, with `∑ ∂_i (A^n_{ij} ∂_j H_n) = 0`. Then `H` is a weak solution of the equation of the
-limit matrix `A₀`. -/
+first derivatives, with `∑ ∂_i (A^n_{ij} ∂_j H_n) = 0`. Then `H` is a weak solution of the
+equation of the limit matrix `A₀`. -/
 theorem integral_mul_divForm_transpose_eq_zero_of_tendsto {Ω : Set (EuclideanSpace ℝ ι)}
     (hΩ : IsOpen Ω) {A : ℕ → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {A₀ : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {G : ℕ → EuclideanSpace ℝ ι → ℝ}
@@ -55,7 +215,119 @@ theorem integral_mul_divForm_transpose_eq_zero_of_tendsto {Ω : Set (EuclideanSp
     (hlim : TendstoLocallyUniformlyOn G G₀ atTop Ω) {φ : EuclideanSpace ℝ ι → ℝ}
     (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
     ∫ x, G₀ x * divForm (fun y ↦ (A₀ y).transpose) φ x = 0 := by
-  sorry
+  set e : ι → EuclideanSpace ℝ ι := fun i ↦ EuclideanSpace.single i 1
+  set K := tsupport φ
+  have hKc : IsCompact K := hc
+  have hdφ : ∀ i, ContDiff ℝ 1 fun x ↦ fderiv ℝ φ x (e i) := fun i ↦
+    ((hφ.of_le (WithTop.coe_le_coe.2 le_top : (2 : ℕ∞ω) ≤ ∞)).fderiv_right
+      (m := 1) le_rfl).clm_apply contDiff_const
+  -- the operator applied to `φ`, expanded
+  set L : (EuclideanSpace ℝ ι → Matrix ι ι ℝ) → EuclideanSpace ℝ ι → ℝ := fun B x ↦
+    ∑ j, ∑ i, (B x i j * fderiv ℝ (fun y ↦ fderiv ℝ φ y (e i)) x (e j) +
+      fderiv ℝ φ x (e i) * fderiv ℝ (fun y ↦ B y i j) x (e j))
+  have hexp : ∀ B : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
+      (∀ i j, ContDiffOn ℝ 1 (fun x ↦ B x i j) Ω) → ∀ x ∈ Ω,
+      divForm (fun y ↦ (B y).transpose) φ x = L B x := by
+    intro B hB x hx
+    have hBd : ∀ i j, DifferentiableAt ℝ (fun y ↦ B y i j) x := fun i j ↦
+      ((hB i j).contDiffAt (hΩ.mem_nhds hx)).differentiableAt one_ne_zero
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    change fderiv ℝ (fun y ↦ ∑ i, B y i j * fderiv ℝ φ y (e i)) x (e j) = _
+    have hd : ∀ i, DifferentiableAt ℝ (fun y ↦ fderiv ℝ φ y (e i)) x := fun i ↦
+      (hdφ i).differentiable one_ne_zero x
+    rw [fderiv_fun_sum (A := fun i y ↦ B y i j * fderiv ℝ φ y (e i))
+      fun i _ ↦ (hBd i j).mul (hd i), sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [fderiv_fun_mul (hBd i j) (hd i)]
+    simp
+  have hout : ∀ (B : EuclideanSpace ℝ ι → Matrix ι ι ℝ), ∀ x ∉ K,
+      divForm (fun y ↦ (B y).transpose) φ x = 0 := by
+    intro B x hx
+    refine Finset.sum_eq_zero fun j _ ↦ ?_
+    have h0 : (fun y ↦ ∑ i, (B y).transpose j i * fderiv ℝ φ y (e i)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+      filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds hx] with y hy
+      simp [fderiv_of_notMem_tsupport ℝ hy]
+    rw [h0.fderiv_eq]
+    simp
+  -- continuity of the limits
+  have hG₀ : ContinuousOn G₀ Ω :=
+    hlim.continuousOn (hG.mono fun n hn ↦ hn.continuousOn).frequently
+  have hA₀c : ∀ i j, ContinuousOn (fun x ↦ A₀ x i j) Ω := fun i j ↦ (hA₀ i j).continuousOn
+  have hA₀d : ∀ i j, ContinuousOn (fderiv ℝ fun x ↦ A₀ x i j) Ω := fun i j ↦
+    (hA₀ i j).continuousOn_fderiv_of_isOpen hΩ le_rfl
+  have hddφ : ∀ i j, Continuous fun x ↦ fderiv ℝ (fun y ↦ fderiv ℝ φ y (e i)) x (e j) :=
+    fun i j ↦ ((hdφ i).continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hLc : ContinuousOn (fun x ↦ G₀ x * L A₀ x) Ω := by
+    refine hG₀.mul (continuousOn_finsetSum _ fun j _ ↦ continuousOn_finsetSum _ fun i _ ↦ ?_)
+    exact ((hA₀c i j).mul (hddφ i j).continuousOn).add
+      ((hdφ i).continuous.continuousOn.mul ((hA₀d i j).clm_apply continuousOn_const))
+  -- uniform convergence on `K`
+  have hunif : TendstoUniformlyOn (fun n x ↦ G n x * L (A n) x) (fun x ↦ G₀ x * L A₀ x)
+      atTop K := by
+    refine (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact hKc).1
+      (TendstoLocallyUniformlyOn.mono ?_ hs)
+    refine locallyUniformlyOn_of_tendsto_prod hΩ hLc fun x hx ↦ ?_
+    have hsnd : ∀ {f : EuclideanSpace ℝ ι → ℝ}, Continuous f →
+        Tendsto (fun q : ℕ × EuclideanSpace ℝ ι ↦ f q.2) (atTop ×ˢ 𝓝 x) (𝓝 (f x)) :=
+      fun hf ↦ (hf.tendsto x).comp tendsto_snd
+    refine (tendsto_prod_of_locallyUniformlyOn hΩ hlim hG₀ hx).mul
+      (tendsto_finsetSum _ fun j _ ↦ tendsto_finsetSum _ fun i _ ↦ ?_)
+    refine ((tendsto_prod_of_locallyUniformlyOn hΩ (hA0 i j) (hA₀c i j) hx).mul
+      (hsnd (hddφ i j))).add ((hsnd (hdφ i).continuous).mul ?_)
+    exact ((ContinuousLinearMap.apply ℝ ℝ (e j)).continuous.tendsto _).comp
+      (tendsto_prod_of_locallyUniformlyOn hΩ (hA1 i j) (hA₀d i j) hx)
+  -- the integrals against `A n` vanish
+  have hzero : ∀ᶠ n in atTop, ∫ x, G n x * divForm (fun y ↦ (A n y).transpose) φ x = 0 := by
+    filter_upwards [hA, hG, hdiv] with n hAn hGn hd
+    rw [integral_mul_divForm_transpose_eq hΩ hAn hGn hφ hc hs]
+    refine integral_eq_zero_of_ae (Eventually.of_forall fun x ↦ ?_)
+    by_cases hx : x ∈ K
+    · simp [hd x (hs hx)]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  have hind : ∀ (B : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (H : EuclideanSpace ℝ ι → ℝ),
+      (∀ i j, ContDiffOn ℝ 1 (fun x ↦ B x i j) Ω) →
+      (fun x ↦ H x * divForm (fun y ↦ (B y).transpose) φ x) =
+        K.indicator fun x ↦ H x * L B x := by
+    intro B H hB
+    ext x
+    by_cases hx : x ∈ K
+    · rw [Set.indicator_of_mem hx, hexp B hB x (hs hx)]
+    · rw [Set.indicator_of_notMem hx, hout B x hx, mul_zero]
+  have hlimint : Tendsto (fun n ↦ ∫ x, G n x * divForm (fun y ↦ (A n y).transpose) φ x) atTop
+      (𝓝 (∫ x, G₀ x * divForm (fun y ↦ (A₀ y).transpose) φ x)) := by
+    obtain ⟨C, hC⟩ := hKc.exists_bound_of_continuousOn (hLc.mono hs)
+    refine tendsto_integral_filter_of_dominated_convergence (K.indicator fun _ ↦ C + 1)
+      ?_ ?_ ?_ ?_
+    · filter_upwards [hA, hG] with n hAn hGn
+      rw [hind (A n) (G n) hAn, aestronglyMeasurable_indicator_iff hKc.measurableSet]
+      refine ContinuousOn.aestronglyMeasurable_of_isCompact ?_ hKc hKc.measurableSet
+      refine (hGn.continuousOn.mono hs).mul
+        (continuousOn_finsetSum _ fun j _ ↦ continuousOn_finsetSum _ fun i _ ↦ ?_)
+      exact (((hAn i j).continuousOn.mono hs).mul (hddφ i j).continuousOn).add
+        ((hdφ i).continuous.continuousOn.mul
+          ((((hAn i j).continuousOn_fderiv_of_isOpen hΩ le_rfl).mono hs).clm_apply
+            continuousOn_const))
+    · filter_upwards [hA, Metric.tendstoUniformlyOn_iff.1 hunif 1 one_pos] with n hAn hn
+      refine Eventually.of_forall fun x ↦ ?_
+      rw [congrFun (hind (A n) (G n) hAn) x, norm_indicator_eq_indicator_norm]
+      refine Set.indicator_le_indicator' fun hx ↦ ?_
+      have h1 := (hn x hx).le
+      rw [dist_comm, dist_eq_norm] at h1
+      exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add (hC x hx) h1)
+    · exact (integrable_indicator_iff hKc.measurableSet).2
+        (integrableOn_const hKc.measure_lt_top.ne)
+    · refine Eventually.of_forall fun x ↦ ?_
+      rw [congrFun (hind A₀ G₀ hA₀) x]
+      by_cases hx : x ∈ K
+      · rw [Set.indicator_of_mem hx]
+        refine (hunif.tendsto_at hx).congr' ?_
+        filter_upwards [hA] with n hAn
+        rw [congrFun (hind (A n) (G n) hAn) x, Set.indicator_of_mem hx]
+      · rw [Set.indicator_of_notMem hx]
+        refine tendsto_const_nhds.congr' ?_
+        filter_upwards [hA] with n hAn
+        rw [congrFun (hind (A n) (G n) hAn) x, Set.indicator_of_notMem hx]
+  exact tendsto_nhds_unique hlimint (tendsto_const_nhds.congr' (hzero.mono fun n hn ↦ hn.symm))
 
 /-- The limit of solutions of `∑ ∂_i (A^n_{ij} ∂_j H_n) = 0` is harmonic if `A^n → 1` with its first
 derivatives, locally uniformly. This is the case of Remark 5.10 that is used in the proof of
@@ -72,7 +344,32 @@ theorem harmonicOnNhd_of_tendsto {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpe
     (hdiv : ∀ᶠ n in atTop, ∀ x ∈ Ω, divForm (A n) (G n) x = 0)
     (hlim : TendstoLocallyUniformlyOn G G₀ atTop Ω) :
     HarmonicOnNhd G₀ Ω := by
-  sorry
+  have hG₀ : ContinuousOn G₀ Ω :=
+    hlim.continuousOn (hG.mono fun n hn ↦ hn.continuousOn).frequently
+  refine (TauCeti.harmonicOnNhd_iff_weaklyHarmonicOn (μ := volume) (Ω := ⟨Ω, hΩ⟩) hG₀).2
+    (TauCeti.weaklyHarmonicOn_iff.2 ⟨hG₀.locallyIntegrableOn hΩ.measurableSet, fun φ ↦ ?_⟩)
+  have h := integral_mul_divForm_transpose_eq_zero_of_tendsto hΩ (A₀ := fun _ ↦ 1) hA
+    (fun _ _ ↦ contDiffOn_const) hA0 (by simpa using hA1) hG hdiv hlim φ.contDiff
+    φ.hasCompactSupport φ.tsupport_subset
+  have hφ : ContDiff ℝ 2 (φ : EuclideanSpace ℝ ι → ℝ) :=
+    φ.contDiff.of_le (WithTop.coe_le_coe.2 le_top)
+  have hΔ : ∀ x, Laplacian.laplacian (φ : EuclideanSpace ℝ ι → ℝ) x =
+      divForm (fun _ ↦ (1 : Matrix ι ι ℝ).transpose) φ x := by
+    intro x
+    rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ (EuclideanSpace.basisFun ι ℝ)]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have h1 : (fun y ↦ ∑ j, (1 : Matrix ι ι ℝ).transpose i j *
+        fderiv ℝ φ y (EuclideanSpace.single j 1)) =
+        fun y ↦ fderiv ℝ φ y (EuclideanSpace.single i 1) := by
+      funext y
+      simp [Matrix.one_apply]
+    have h2 : DifferentiableAt ℝ (fderiv ℝ (φ : EuclideanSpace ℝ ι → ℝ)) x :=
+      (hφ.fderiv_right (m := 1) le_rfl).differentiable one_ne_zero x
+    rw [h1, fderiv_clm_apply h2 (differentiableAt_const _), iteratedFDeriv_two_apply]
+    simp
+  rw [← h]
+  refine integral_congr_ae (Eventually.of_forall fun x ↦ ?_)
+  simp only [hΔ, smul_eq_mul, mul_comm]
 
 /-- **Lemma 5.9.** Let `g` be a smooth metric on the ball `B(0, ρ)` of `ℝ^d` with `g(0) = 1`, let
 `L_n → ∞` and `g_n(z) = g(z / L_n)`. If `H_n` is harmonic for `g_n` in the ball and `H_n → H`
@@ -86,6 +383,74 @@ theorem lemma59 {ρ : ℝ} {g : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       metricLaplacian (fun y ↦ g ((l n)⁻¹ • y)) (G n) x = 0)
     (hlim : TendstoLocallyUniformlyOn G G₀ atTop (Metric.ball 0 ρ)) :
     HarmonicOnNhd G₀ (Metric.ball 0 ρ) := by
-  sorry
+  rcases le_or_gt ρ 0 with hρ | hρ
+  · intro x hx
+    simp [Metric.ball_eq_empty.2 hρ] at hx
+  set Ω := Metric.ball (0 : EuclideanSpace ℝ ι) ρ
+  have h0 : (0 : EuclideanSpace ℝ ι) ∈ Ω := Metric.mem_ball_self hρ
+  set B : EuclideanSpace ℝ ι → Matrix ι ι ℝ := fun y ↦ √(g y).det • (g y)⁻¹
+  -- smoothness of `B`
+  have hdet : ∀ M : EuclideanSpace ℝ ι → Matrix ι ι ℝ,
+      (∀ i j, ContDiffOn ℝ ∞ (fun x ↦ M x i j) Ω) → ContDiffOn ℝ ∞ (fun x ↦ (M x).det) Ω := by
+    intro M hM
+    simp_rw [Matrix.det_apply]
+    exact ContDiffOn.sum fun σ _ ↦ (contDiffOn_prod fun i _ ↦ hM _ _).const_smul _
+  have hB : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ B x i j) Ω := by
+    intro i j
+    have h1 : (fun x ↦ B x i j) =
+        fun x ↦ √(g x).det * ((g x).det⁻¹ * ((g x).updateRow j (Pi.single i 1)).det) := by
+      funext x
+      simp [B, Matrix.inv_def, Matrix.adjugate_apply, Ring.inverse_eq_inv']
+    rw [h1]
+    refine ((hdet g hg).sqrt fun x hx ↦ (hpos x hx).det_pos.ne').mul
+      (((hdet g hg).inv fun x hx ↦ (hpos x hx).det_pos.ne').mul (hdet _ fun a b ↦ ?_))
+    rcases eq_or_ne a j with rfl | ha
+    · simp only [Matrix.updateRow_self]
+      exact contDiffOn_const
+    · simp only [Matrix.updateRow_ne ha]
+      exact hg a b
+  have hB0 : B 0 = 1 := by simp [B, hg0]
+  have hmaps : ∀ n, 1 ≤ l n → Set.MapsTo (fun x ↦ (l n)⁻¹ • x) Ω Ω := by
+    intro n hn x hx
+    rw [mem_ball_zero_iff] at hx ⊢
+    refine lt_of_le_of_lt ?_ hx
+    rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ hn)
+  have hl1 : ∀ᶠ n in atTop, 1 ≤ l n := hl.eventually_ge_atTop 1
+  -- joint convergence of the rescaled points
+  have hpt : ∀ x : EuclideanSpace ℝ ι,
+      Tendsto (fun q : ℕ × EuclideanSpace ℝ ι ↦ (l q.1)⁻¹ • q.2) (atTop ×ˢ 𝓝 x) (𝓝 0) := by
+    intro x
+    have h1 := (tendsto_inv_atTop_zero.comp (hl.comp tendsto_fst)).smul
+      (tendsto_snd (f := (atTop : Filter ℕ)) (g := 𝓝 x))
+    rwa [zero_smul] at h1
+  have hΩ : IsOpen Ω := Metric.isOpen_ball
+  refine harmonicOnNhd_of_tendsto hΩ (A := fun n x ↦ B ((l n)⁻¹ • x)) ?_ ?_ ?_
+    (Eventually.of_forall hG) ?_ hlim
+  · filter_upwards [hl1] with n hn i j
+    exact ((hB i j).of_le (WithTop.coe_le_coe.2 le_top)).comp
+      (contDiff_id.const_smul _).contDiffOn (hmaps n hn)
+  · intro i j
+    refine locallyUniformlyOn_of_tendsto_prod hΩ continuousOn_const fun x _ ↦ ?_
+    have h1 := ((hB i j).continuousOn.continuousAt (hΩ.mem_nhds h0)).tendsto.comp (hpt x)
+    rwa [hB0] at h1
+  · intro i j
+    refine locallyUniformlyOn_of_tendsto_prod hΩ continuousOn_const fun x hx ↦ ?_
+    have h1 := (((hB i j).continuousOn_fderiv_of_isOpen hΩ (WithTop.coe_le_coe.2 le_top)
+      ).continuousAt (hΩ.mem_nhds h0)).tendsto.comp (hpt x)
+    have h2 := (tendsto_inv_atTop_zero.comp (hl.comp (tendsto_fst (g := 𝓝 x)))).smul h1
+    rw [zero_smul] at h2
+    refine h2.congr' ?_
+    filter_upwards [hl1.prod_inl (𝓝 x), (show ∀ᶠ y in 𝓝 x, y ∈ Ω from hΩ.mem_nhds hx).prod_inr
+      atTop] with q hq hqx
+    have hd : DifferentiableAt ℝ (fun y ↦ B y i j) ((l q.1)⁻¹ • q.2) :=
+      ((hB i j).contDiffAt (hΩ.mem_nhds (hmaps q.1 hq hqx))).differentiableAt (by simp)
+    exact ((hd.hasFDerivAt.comp q.2 ((hasFDerivAt_id q.2).const_smul (l q.1)⁻¹)).fderiv.trans
+      (by ext v; simp)).symm
+  · filter_upwards [hl1] with n hn x hx
+    have h1 := hharm n hn x hx
+    rw [metricLaplacian, mul_eq_zero] at h1
+    refine h1.resolve_left (inv_ne_zero ?_)
+    exact (Real.sqrt_pos.2 (hpos _ (hmaps n hn hx)).det_pos).ne'
 
 end CLS

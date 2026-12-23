@@ -14,3 +14,12 @@ Depends on: Mathlib, `TauCeti.Geometry.Euclidean.Volume.Measure`. `X = Euclidean
    * `∫F₀²dτ = lim∫F₀²dτ_n` (`F₀²` continuous bounded). `|∫F_n²dτ_n - ∫F₀²dτ_n| ≤ sup_K|F_n²-F₀²| → 0`, and `∫F_n²dτ_n = M_n⁻¹∫_{B_n}F_n²w_n ≤ c⁻¹∫_{B_n}F_n²w_n → 0`. So `F₀ = 0` `τ`-a.e.
    * For `a`, `s > 0`: `τ(B(a,s)) ≤ liminf τ_n(B(a,s)) ≤ c⁻¹W vol(B(a,s))` (Portmanteau for open sets). By 3 the image of `τ` in `X` is `≤ C'·volume`, so `τ{F₀ = 0} = 0` by `hzero`. But it is `1`. Contradiction.
    (A shorter proof without `τ`: `vol{x ∈ K : |F₀| ≤ η} → 0` as `η → 0`, so `|F_n| ≥ η/2` on a part of `B_n` of measure `≥ c/2`. It goes to the notebook as a simplification; the formal proof follows the paper.)
+
+## Implementation notes
+* M08.0: the lemmas `IsFlatAt.eq_zero`, `IsFlatAt.add`, `IsFlatAt.mul_left`, `IsFlatAt.mul_right`, `IsFlatAt.fderiv_apply`,
+  `IsFlatAt.iteratedFDeriv_eq_zero`, `isFlatAt_of_iteratedFDeriv_eq_zero`, `isFlatAt_iff_iteratedFDeriv_eq_zero` hold in any real
+  normed space and need only `ContDiffAt ℝ ∞ u x`. Products need only continuity of the other factor at `x`.
+* M08.0 (⇐) is proved for the norms of all the `iteratedFDeriv ℝ j u` at once (induction on the order of vanishing), not for partial derivatives.
+* M08.3: the Haar measure property of `μH[m]` (Mathlib `isAddHaarMeasure_hausdorffMeasure`) replaces the comparison through `ι → ℝ`;
+  Tau Ceti is not needed there. No case distinction `m = 0`.
+* M08.4: the measures `τ_n` on `K` are the images of the normalised measures on `ℝ^m` by a measurable retraction onto `K`.

@@ -8,3 +8,9 @@ Depends on: Mathlib, `TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl`. `e_i = 
    * `L_nφ → ∑_i∂_{ii}φ = Δφ` uniformly on `K` (`hA0`, `hA1`, and `K` compact), `L_nφ = 0` off `K`, `G_n → G₀` uniformly on `K`. So `∫G₀Δφ = lim∫G_nL_nφ = 0`. `InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis` for `Δφ`.
 2. **`lemma59`.** `A_n(x) = √det g(x/l_n)·g(x/l_n)⁻¹` for `x ∈ B(0,ρ)` and `l_n ≥ 1` (eventually). `B = √det g·g⁻¹` is `C^∞` on the ball (`Matrix.inv_def`, `det ≠ 0`), symmetric, `B(0) = 1`. `A_n(x) = B(x/l_n)`. On `K = closedBall 0 ρ'`, `ρ' < ρ`: `|x/l_n| ≤ ρ'/l_n → 0`, so `A_n → B(0) = 1`
    uniformly, and `D(A_n)(x) = l_n⁻¹DB(x/l_n) → 0` uniformly (`DB` bounded on `K`). `metricLaplacian = 0 ⟹ divForm = 0` since `(√det)⁻¹ ≠ 0`. Apply 1. If `ρ ≤ 0` the ball is empty.
+
+## Implementation notes
+* Locally uniform convergence on the open set is used in the equivalent form of joint convergence along `atTop ×ˢ 𝓝 x`
+  (private lemmas `tendsto_prod_of_locallyUniformlyOn`, `locallyUniformlyOn_of_tendsto_prod`); the limit of the integrals is by
+  dominated convergence.
+* The integration by parts is proved directly for `f` of class `C¹` on `Ω` and `g` of class `C¹` with compact support in `Ω`; no cut-off.
