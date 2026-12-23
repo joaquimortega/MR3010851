@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -24,10 +25,10 @@ Their derivatives in `x` and in `s`, the derivative of `∫ f(x) (s - |x|²)_+^k
 open MeasureTheory Filter Metric Set
 open scoped Topology RealInnerProductSpace
 
-namespace CLS
+namespace CLS.UniqueContinuation
 
 /-- The derivative of `t ↦ (max t 0)^k` for `k ≥ 2`. -/
-lemma hasDerivAt_max_zero_pow {k : ℕ} (hk : 2 ≤ k) (t : ℝ) :
+private lemma hasDerivAt_max_zero_pow {k : ℕ} (hk : 2 ≤ k) (t : ℝ) :
     HasDerivAt (fun t : ℝ ↦ max t 0 ^ k) (k * max t 0 ^ (k - 1)) t := by
   rcases lt_trichotomy t 0 with ht | rfl | ht
   · have h : (fun t : ℝ ↦ max t 0 ^ k) =ᶠ[𝓝 t] fun _ ↦ 0 := by
@@ -58,32 +59,49 @@ variable {ι : Type*} [Fintype ι]
 /-- The weight `(s - |x|²)_+^k`. -/
 noncomputable def wt (s : ℝ) (k : ℕ) (x : EuclideanSpace ℝ ι) : ℝ := max (s - ‖x‖ ^ 2) 0 ^ k
 
+/-- The weight is nonnegative. -/
 lemma wt_nonneg (s : ℝ) (k : ℕ) (x : EuclideanSpace ℝ ι) : 0 ≤ wt s k x :=
   pow_nonneg (le_max_right _ _) _
 
+/-- The weight is continuous in `x`. -/
 @[fun_prop]
 lemma continuous_wt (s : ℝ) (k : ℕ) : Continuous (wt (ι := ι) s k) := by
   unfold wt
   fun_prop
 
+/-- The weight vanishes outside the ball of radius `√s`. -/
 lemma wt_eq_zero {s : ℝ} {k : ℕ} (hk : k ≠ 0) {x : EuclideanSpace ℝ ι} (hx : s ≤ ‖x‖ ^ 2) :
     wt s k x = 0 := by
   rw [wt, max_eq_right (by linarith), zero_pow hk]
 
+/-- Inside the ball of radius `√s` the weight is `(s - |x|²)^k`. -/
 lemma wt_of_le {s : ℝ} (k : ℕ) {x : EuclideanSpace ℝ ι} (hx : ‖x‖ ^ 2 ≤ s) :
     wt s k x = (s - ‖x‖ ^ 2) ^ k := by
   rw [wt, max_eq_left (by linarith)]
 
+/-- The weight vanishes exactly outside the open ball of radius `√s`. -/
+lemma wt_eq_zero_iff {s : ℝ} {k : ℕ} (hk : k ≠ 0) {x : EuclideanSpace ℝ ι} :
+    wt s k x = 0 ↔ s ≤ ‖x‖ ^ 2 := by
+  rw [wt, pow_eq_zero_iff hk, max_eq_right_iff, sub_nonpos]
+
+/-- The support of the weight lies in the ball of radius `√s`. -/
+lemma norm_le_sqrt_of_wt_ne_zero {s : ℝ} {k : ℕ} (hk : k ≠ 0) {x : EuclideanSpace ℝ ι}
+    (hx : wt s k x ≠ 0) : ‖x‖ ≤ √s :=
+  Real.le_sqrt_of_sq_le (not_le.1 fun h ↦ hx ((wt_eq_zero_iff hk).2 h)).le
+
+/-- If `s ≤ r²`, the support of the weight lies in the ball of radius `r`. -/
 lemma norm_lt_of_wt_ne_zero {s r : ℝ} {k : ℕ} (hk : k ≠ 0) (hr : 0 ≤ r) (hs : s ≤ r ^ 2)
     {x : EuclideanSpace ℝ ι} (hx : wt s k x ≠ 0) : ‖x‖ < r := by
   by_contra! h
   exact hx (wt_eq_zero hk (hs.trans (pow_le_pow_left₀ hr h 2)))
 
+/-- The weight is at most `S^k` if `s ≤ S`. -/
 lemma wt_le {s S : ℝ} (hs : s ≤ S) (hS : 0 ≤ S) (k : ℕ) (x : EuclideanSpace ℝ ι) :
     wt s k x ≤ S ^ k := by
   refine pow_le_pow_left₀ (le_max_right _ _) (max_le ?_ hS) _
   nlinarith [sq_nonneg ‖x‖]
 
+/-- The weight of order `k + 1` is the weight of order `k` times `(s - |x|²)_+`. -/
 lemma wt_succ (s : ℝ) (k : ℕ) (x : EuclideanSpace ℝ ι) :
     wt s (k + 1) x = wt s k x * max (s - ‖x‖ ^ 2) 0 := pow_succ _ _
 
@@ -96,8 +114,8 @@ lemma mul_wt {s : ℝ} {k : ℕ} (hk : k ≠ 0) (x : EuclideanSpace ℝ ι) :
   · rw [wt_of_le _ h, wt_of_le _ h]
     ring
 
-/-- The derivative in `x` of the weight. -/
-lemma hasFDerivAt_wt (s : ℝ) {k : ℕ} (hk : 2 ≤ k) (x : EuclideanSpace ℝ ι) :
+/-- The gradient in `x` of `(s - |x|²)_+^k` is `-2k (s - |x|²)_+^(k-1) x`. -/
+private lemma hasFDerivAt_wt (s : ℝ) {k : ℕ} (hk : 2 ≤ k) (x : EuclideanSpace ℝ ι) :
     HasFDerivAt (wt s k) ((-(2 * k) * wt s (k - 1) x) • innerSL ℝ x) x := by
   have h1 : HasFDerivAt (fun y : EuclideanSpace ℝ ι ↦ s - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
     (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_sub s
@@ -163,7 +181,7 @@ lemma hasDerivAt_integral_mul_wt {f : EuclideanSpace ℝ ι → ℝ}
 
 /-- The integral of the derivative of a compactly supported function with bounded derivative is
 zero. -/
-lemma integral_fderiv_apply_eq_zero {φ : EuclideanSpace ℝ ι → ℝ} (hd : Differentiable ℝ φ)
+private lemma integral_fderiv_apply_eq_zero {φ : EuclideanSpace ℝ ι → ℝ} (hd : Differentiable ℝ φ)
     (hc : HasCompactSupport φ) {B : ℝ} (hb : ∀ x, ‖fderiv ℝ φ x‖ ≤ B)
     (v : EuclideanSpace ℝ ι) : ∫ x, fderiv ℝ φ x v = 0 := by
   have h1 : Integrable φ := hd.continuous.integrable_of_hasCompactSupport hc
@@ -179,7 +197,7 @@ lemma integral_fderiv_apply_eq_zero {φ : EuclideanSpace ℝ ι → ℝ} (hd : D
     (by simpa using h1) (fun x _ ↦ differentiableAt_const _) (fun x _ ↦ hd x)
   simpa using h3
 
-/-- The divergence of a vector field. -/
+/-- The divergence `∑ ∂_i F_i` of a vector field. -/
 noncomputable def vdiv [DecidableEq ι] (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
     (x : EuclideanSpace ℝ ι) : ℝ :=
   ∑ i, fderiv ℝ F x (EuclideanSpace.single i 1) i
@@ -188,7 +206,7 @@ variable [DecidableEq ι]
 
 /-- The integral of the divergence of a compactly supported field with bounded derivative is
 zero. -/
-lemma integral_vdiv_eq_zero {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+private lemma integral_vdiv_eq_zero {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     (hd : Differentiable ℝ F) (hc : HasCompactSupport F) {B : ℝ} (hb : ∀ x, ‖fderiv ℝ F x‖ ≤ B) :
     ∫ x, vdiv F x = 0 := by
   have key : ∀ i : ι, (∀ x, fderiv ℝ F x (EuclideanSpace.single i 1) i
@@ -233,17 +251,33 @@ lemma vdiv_smul {φ : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι 
   rw [vdiv, vdiv, h, h2, Finset.mul_sum, ← Finset.sum_add_distrib]
   simp
 
+/-- The divergence is the trace of the derivative. -/
+lemma vdiv_eq_trace (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (x : EuclideanSpace ℝ ι) :
+    vdiv F x = LinearMap.trace ℝ _ (fderiv ℝ F x).toLinearMap := by
+  rw [LinearMap.trace_eq_sum_inner _ (EuclideanSpace.basisFun ι ℝ)]
+  simp [vdiv, EuclideanSpace.inner_single_left]
+
+/-- The divergence of a field is a measurable function. -/
 lemma measurable_vdiv (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) : Measurable (vdiv F) := by
   unfold vdiv
   refine Finset.measurable_sum _ fun i _ ↦ ?_
   exact (EuclideanSpace.proj (𝕜 := ℝ) i).measurable.comp (measurable_fderiv_apply_const ℝ F _)
 
+/-- The divergence is at most the dimension times the norm of the derivative. -/
 lemma abs_vdiv_le {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {x : EuclideanSpace ℝ ι} {B : ℝ}
     (h : ‖fderiv ℝ F x‖ ≤ B) : |vdiv F x| ≤ Fintype.card ι * B := by
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   refine (Finset.sum_le_card_nsmul _ _ B fun i _ ↦ ?_).trans_eq (by simp)
   refine (PiLp.norm_apply_le (fderiv ℝ F x (EuclideanSpace.single i 1)) i).trans ?_
   simpa using (fderiv ℝ F x).le_of_opNorm_le h (EuclideanSpace.single i 1)
+
+omit [DecidableEq ι] in
+/-- The trace of an operator is at most the dimension times its norm. -/
+lemma abs_trace_le {L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} {B : ℝ} (h : ‖L‖ ≤ B) :
+    |LinearMap.trace ℝ _ L.toLinearMap| ≤ Fintype.card ι * B := by
+  classical
+  have := abs_vdiv_le (F := L) (x := 0) (B := B) (by rw [L.fderiv]; exact h)
+  rwa [vdiv_eq_trace, L.fderiv] at this
 
 /-- Integration by parts against the weight: `∫ w^k div G = 2k ∫ w^{k-1} ⟨x, G⟩`. -/
 lemma integral_vdiv_mul_wt {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hGm : Measurable G)
@@ -320,4 +354,4 @@ lemma integral_vdiv_mul_wt {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
   rw [integral_sub hi1 (hi2.const_mul _), integral_const_mul] at h0
   linarith
 
-end CLS
+end CLS.UniqueContinuation

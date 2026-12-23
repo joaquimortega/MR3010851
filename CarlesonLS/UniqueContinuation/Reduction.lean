@@ -9,6 +9,7 @@ public import CarlesonLS.UniqueContinuation.Data
 public import CarlesonLS.HarmonicLimit
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # The reduction to globally smooth coefficients
@@ -22,15 +23,14 @@ origin.
 open MeasureTheory Filter Metric Set Matrix
 open scoped ContDiff Topology RealInnerProductSpace Gradient
 
-namespace CLS
+namespace CLS.UniqueContinuation
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-set_option hygiene false in
-local notation "X" => EuclideanSpace ℝ ι
+local notation:max "ℝ^" ι:max => EuclideanSpace ℝ ι
 
 /-- A matrix as an operator of `ℝ^d` depends smoothly on its entries. -/
-lemma contDiffOn_toEuclideanCLM {A : X → Matrix ι ι ℝ} {S : Set X}
+private lemma contDiffOn_toEuclideanCLM {A : ℝ^ι → Matrix ι ι ℝ} {S : Set ℝ^ι}
     (hA : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ A x i j) S) :
     ContDiffOn ℝ ∞ (fun x ↦ toEuclideanCLM (𝕜 := ℝ) (A x)) S := by
   have h : (fun x ↦ toEuclideanCLM (𝕜 := ℝ) (A x))
@@ -45,28 +45,29 @@ lemma contDiffOn_toEuclideanCLM {A : X → Matrix ι ι ℝ} {S : Set X}
 
 omit [DecidableEq ι] in
 /-- A smooth function on a ball times a cut-off function is smooth. -/
-lemma contDiff_bump_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    (χ : ContDiffBump (0 : X)) {R : ℝ} (hR : χ.rOut < R) {f : X → F}
+private lemma contDiff_bump_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (χ : ContDiffBump (0 : ℝ^ι)) {R : ℝ} (hR : χ.rOut < R) {f : ℝ^ι → F}
     (hf : ContDiffOn ℝ ∞ f (ball 0 R)) : ContDiff ℝ ∞ fun x ↦ χ x • f x := by
   refine contDiff_iff_contDiffAt.2 fun x ↦ ?_
   by_cases hx : x ∈ tsupport fun y ↦ χ y • f y
   swap
   · exact contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hx)
-  have h1 : x ∈ closedBall (0 : X) χ.rOut :=
+  have h1 : x ∈ closedBall (0 : ℝ^ι) χ.rOut :=
     χ.tsupport_eq ▸ tsupport_smul_subset_left (⇑χ) f hx
   exact χ.contDiff.contDiffAt.smul
     (hf.contDiffAt (isOpen_ball.mem_nhds (closedBall_subset_ball hR h1)))
 
 omit [DecidableEq ι] in
 /-- A continuous function is bounded on the unit ball. -/
-lemma exists_norm_le_unit_ball {F : Type*} [SeminormedAddCommGroup F] {f : X → F}
-    (hf : Continuous f) : ∃ B, 0 ≤ B ∧ ∀ x : X, ‖x‖ < 1 → ‖f x‖ ≤ B := by
-  obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : X) 1).exists_bound_of_continuousOn hf.continuousOn
+private lemma exists_norm_le_unit_ball {F : Type*} [SeminormedAddCommGroup F] {f : ℝ^ι → F}
+    (hf : Continuous f) : ∃ B, 0 ≤ B ∧ ∀ x : ℝ^ι, ‖x‖ < 1 → ‖f x‖ ≤ B := by
+  obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℝ^ι) 1).exists_bound_of_continuousOn hf.continuousOn
   exact ⟨max B 0, le_max_right _ _, fun x hx ↦
     (hB x (mem_closedBall_zero_iff.2 hx.le)).trans (le_max_left _ _)⟩
 
 /-- Globally smooth data satisfy the hypotheses of the reduced problem on a small ball. -/
-lemma exists_reduced_of_contDiff {M : X → X →L[ℝ] X} {V u : X → ℝ} (hM : ContDiff ℝ ∞ M)
+private lemma exists_reduced_of_contDiff {M : ℝ^ι → ℝ^ι →L[ℝ] ℝ^ι} {V u : ℝ^ι → ℝ}
+    (hM : ContDiff ℝ ∞ M)
     (hV : Continuous V) (hu : ContDiff ℝ ∞ u) (hs : ∀ x v w, ⟪M x v, w⟫ = ⟪v, M x w⟫)
     (hM0 : M 0 = 1) {ρ : ℝ} (hρ : 0 < ρ)
     (heq : ∀ x, ‖x‖ < ρ → vdiv (fun y ↦ M y (∇ u y)) x + V x * u x = 0) :
@@ -87,40 +88,40 @@ lemma exists_reduced_of_contDiff {M : X → X →L[ℝ] X} {V u : X → ℝ} (hM
     refine (mul_le_mul_of_nonneg_left (min_le_right _ _) hC0).trans ?_
     rw [mul_one_div, div_le_iff₀ (by positivity)]
     linarith
-  have hb : ∀ x : X, ‖x‖ < r → ‖x‖ < 1 := fun x hx ↦ hx.trans_le hr1
-  have hDM : ∀ x : X, ‖x‖ < 1 → ‖fderiv ℝ M x‖ ≤ C := fun x hx ↦ (h1 x hx).trans (by linarith)
+  have hb : ∀ x : ℝ^ι, ‖x‖ < r → ‖x‖ < 1 := fun x hx ↦ hx.trans_le hr1
+  have hDM : ∀ x : ℝ^ι, ‖x‖ < 1 → ‖fderiv ℝ M x‖ ≤ C := fun x hx ↦ (h1 x hx).trans (by linarith)
   refine ⟨r, C, ⟨hr0, hr1, hC0, hCr, hM, hV, hu, hs, hM0,
     fun x hx ↦ heq x (hx.trans_le hrρ), fun x hx ↦ ?_, fun x hx ↦ hDM x (hb x hx),
     fun x hx ↦ (h2 x (hb x hx)).trans (by linarith),
     fun x hx ↦ (h3 x (hb x hx)).trans (by linarith),
     fun x hx ↦ (h4 x (hb x hx)).trans (by linarith),
     fun x hx ↦ (h5 x (hb x hx)).trans (by linarith)⟩⟩
-  have hmv := (convex_ball (0 : X) 1).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (f := M)
+  have hmv := (convex_ball (0 : ℝ^ι) 1).norm_image_sub_le_of_norm_fderiv_le (𝕜 := ℝ) (f := M)
     (fun y _ ↦ (hM.differentiable (by simp)) y)
     (fun y hy ↦ hDM y (mem_ball_zero_iff.1 hy)) (mem_ball_self one_pos)
     (mem_ball_zero_iff.2 (hb x hx))
   rwa [hM0, sub_zero] at hmv
 
-/-- The reduction of the problem to globally smooth data. -/
-lemma exists_reduced {R : ℝ} (hR : 0 < R) {A : X → Matrix ι ι ℝ}
+/-- A local solution agrees near `0` with a solution of a reduced problem. -/
+lemma exists_reduced {R : ℝ} (hR : 0 < R) {A : ℝ^ι → Matrix ι ι ℝ}
     (hA : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ A x i j) (ball 0 R))
-    (hAs : ∀ x ∈ ball (0 : X) R, (A x).IsSymm) (hA0 : A 0 = 1)
-    {V : X → ℝ} (hV : ContDiffOn ℝ ∞ V (ball 0 R))
-    {u : X → ℝ} (hu : ContDiffOn ℝ ∞ u (ball 0 R))
-    (heq : ∀ x ∈ ball (0 : X) R, divForm A u x + V x * u x = 0) :
-    ∃ (M : X → X →L[ℝ] X) (V' u' : X → ℝ) (r C : ℝ),
+    (hAs : ∀ x ∈ ball (0 : ℝ^ι) R, (A x).IsSymm) (hA0 : A 0 = 1)
+    {V : ℝ^ι → ℝ} (hV : ContDiffOn ℝ ∞ V (ball 0 R))
+    {u : ℝ^ι → ℝ} (hu : ContDiffOn ℝ ∞ u (ball 0 R))
+    (heq : ∀ x ∈ ball (0 : ℝ^ι) R, divForm A u x + V x * u x = 0) :
+    ∃ (M : ℝ^ι → ℝ^ι →L[ℝ] ℝ^ι) (V' u' : ℝ^ι → ℝ) (r C : ℝ),
       Reduced M V' u' r C ∧ u' =ᶠ[𝓝 0] u := by
-  let χ : ContDiffBump (0 : X) := ⟨R / 4, R / 2, by positivity, by linarith⟩
+  let χ : ContDiffBump (0 : ℝ^ι) := ⟨R / 4, R / 2, by positivity, by linarith⟩
   have hχR : χ.rOut < R := half_lt_self hR
-  set T : X → X →L[ℝ] X := fun x ↦ toEuclideanCLM (𝕜 := ℝ) (A x) with hT
-  set M : X → X →L[ℝ] X := fun x ↦ 1 + χ x • (T x - 1) with hMdef
-  set V' : X → ℝ := fun x ↦ χ x • V x with hV'def
-  set u' : X → ℝ := fun x ↦ χ x • u x with hu'def
+  set T : ℝ^ι → ℝ^ι →L[ℝ] ℝ^ι := fun x ↦ toEuclideanCLM (𝕜 := ℝ) (A x) with hT
+  set M : ℝ^ι → ℝ^ι →L[ℝ] ℝ^ι := fun x ↦ 1 + χ x • (T x - 1) with hMdef
+  set V' : ℝ^ι → ℝ := fun x ↦ χ x • V x with hV'def
+  set u' : ℝ^ι → ℝ := fun x ↦ χ x • u x with hu'def
   have hM : ContDiff ℝ ∞ M := contDiff_const.add
     (contDiff_bump_smul χ hχR ((contDiffOn_toEuclideanCLM hA).sub contDiffOn_const))
   have hV' : ContDiff ℝ ∞ V' := contDiff_bump_smul χ hχR hV
   have hu' : ContDiff ℝ ∞ u' := contDiff_bump_smul χ hχR hu
-  have hχ1 : ∀ x : X, ‖x‖ < R / 4 → χ x = 1 := fun x hx ↦
+  have hχ1 : ∀ x : ℝ^ι, ‖x‖ < R / 4 → χ x = 1 := fun x hx ↦
     χ.one_of_mem_closedBall (mem_closedBall_zero_iff.2 hx.le)
   have hsym : ∀ x v w, ⟪M x v, w⟫ = ⟪v, M x w⟫ := by
     intro x v w
@@ -141,7 +142,7 @@ lemma exists_reduced {R : ℝ} (hR : 0 < R) {A : X → Matrix ι ι ℝ}
   have hM0 : M 0 = 1 := by
     have h1 : T 0 = 1 := by simp only [hT, hA0, map_one]
     simp [hMdef, h1]
-  have hnear : ∀ x : X, ‖x‖ < R / 4 → M =ᶠ[𝓝 x] T ∧ u' =ᶠ[𝓝 x] u := by
+  have hnear : ∀ x : ℝ^ι, ‖x‖ < R / 4 → M =ᶠ[𝓝 x] T ∧ u' =ᶠ[𝓝 x] u := by
     intro x hx
     have h1 : ∀ᶠ y in 𝓝 x, χ y = 1 := by
       filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hx)] with y hy
@@ -151,9 +152,9 @@ lemma exists_reduced {R : ℝ} (hR : 0 < R) {A : X → Matrix ι ι ℝ}
       simp [hMdef, hy]
     · filter_upwards [h1] with y hy
       simp [hu'def, hy]
-  have heq' : ∀ x : X, ‖x‖ < R / 4 → vdiv (fun y ↦ M y (∇ u' y)) x + V' x * u' x = 0 := by
+  have heq' : ∀ x : ℝ^ι, ‖x‖ < R / 4 → vdiv (fun y ↦ M y (∇ u' y)) x + V' x * u' x = 0 := by
     intro x hx
-    have hxR : x ∈ ball (0 : X) R := mem_ball_zero_iff.2 (by linarith)
+    have hxR : x ∈ ball (0 : ℝ^ι) R := mem_ball_zero_iff.2 (by linarith)
     have hd : DifferentiableAt ℝ (fun y ↦ M y (∇ u' y)) x :=
       ((hM.differentiable (by simp)) x).clm_apply
         (((contDiff_gradient hu').differentiable (by simp)) x)
@@ -178,4 +179,4 @@ lemma exists_reduced {R : ℝ} (hR : 0 < R) {A : X → Matrix ι ι ℝ}
     (by positivity : 0 < R / 4) heq'
   exact ⟨M, V', u', r, C, h, (hnear 0 (by rw [norm_zero]; positivity)).2⟩
 
-end CLS
+end CLS.UniqueContinuation

@@ -27,3 +27,27 @@ Flatness with `n > Λ`: `|u| ≤ C|x|^n` for `|x|` small, so `H(s) ≤ 2C²s^n·
 
 *Notes of the referee (rv2, F9).* (a) Define `U x = (‖x‖²/⟨Ax,x⟩)•Ax`: the junk value `U 0 = 0` is right, without `if`. `μ(0)` matters only on a null set. (b) `μ ≥ 1/2` only for `|x| ≤ R₁`; outside, what is differentiated is `w³T`, which is `0` near each such point because `s₀ < R₁²`.
 (c) The abstract lemma: for `H, D, K, Y, G : ℝ → ℝ` on `(0,s₀]`, `s₀ ≤ 1`, `H > 0`, `D, G ≥ 0`, `H, D, K` differentiable, and 1–5 with one constant `C`, there are `Λ, c > 0` with `H(s) ≥ c s^Λ`. `DV` is not needed.
+
+## Implementation notes
+
+Differences from the plan above, with the final names. Everything except the theorem
+`CLS.eventually_eq_zero_of_isFlatAt` is in the namespace `CLS.UniqueContinuation`.
+
+* **Files.** `UniqueContinuation/`: `Frequency` (the lemma on real functions), `Weights`, `Data`,
+  `Identities`, `Reduction` (step (ii)), `Conclusion`.
+* **Reduced data.** The structure is `Reduced M V u r C`, with `M` a field of operators of `ℝ^d`.
+  `exists_reduced` gives it from the hypotheses of the theorem. `DV` is not used.
+* **Cases.** `d = 0` and `μ(0)` need no special argument: `μ(0) = 1` by definition (`muF`), and
+  `U = Mx/μ` (`fieldU`) needs no case at `0`.
+* **Weights.** `wt s k x = max (s - |x|²) 0 ^ k`. Integration by parts is `integral_vdiv_mul_wt`,
+  with `vdiv` the sum of the diagonal partial derivatives (`vdiv_eq_trace`); derivatives in `s` are
+  given by `hasDerivAt_integral_mul_wt`.
+* **Integrals.** `intH`, `intD`, `intK`, `intY`, `intG`; integrability is
+  `MeasBddOnBall` with `Reduced.integrable_wt`.
+* **Identities.** 1 is `Reduced.intD_sub_intK`, 2 is `Reduced.abs_deriv_intH_sub`, 3 is
+  `Reduced.abs_deriv_intD_sub`, 4 is `Reduced.abs_intK_le` and `Reduced.abs_deriv_intK_le`, 5 is
+  `Reduced.intY_sq_le`. Each of 2 and 3 is split into an exact formula for the error (integration by
+  parts) and a bound for it. The constants are not those of the plan.
+* **Frequency.** `FrequencyData` and `FrequencyData.exists_rpow_le`: `H(s) ≥ c s^Λ`. The frequency
+  used is `(D - K)/H + C + 1`.
+* **Conclusion.** `Reduced.eventually_eq_zero`.

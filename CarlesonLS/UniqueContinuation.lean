@@ -54,7 +54,7 @@ theorem eventually_eq_zero_of_isFlatAt {R : ℝ} (hR : 0 < R)
     {u : EuclideanSpace ℝ ι → ℝ} (hu : ContDiffOn ℝ ∞ u (Metric.ball 0 R))
     (heq : ∀ x ∈ Metric.ball (0 : EuclideanSpace ℝ ι) R, divForm A u x + V x * u x = 0)
     (hflat : IsFlatAt u 0) : ∀ᶠ x in 𝓝 0, u x = 0 := by
-  obtain ⟨M, V', u', r, C, h, hu'⟩ := exists_reduced hR hA hAs hA0 hV hu heq
+  obtain ⟨M, V', u', r, C, h, hu'⟩ := UniqueContinuation.exists_reduced hR hA hAs hA0 hV hu heq
   have hflat' : IsFlatAt u' 0 := fun n ↦ (hflat n).congr' hu'.symm EventuallyEq.rfl
   filter_upwards [h.eventually_eq_zero hflat', hu'] with x h1 h2
   rw [← h2, h1]

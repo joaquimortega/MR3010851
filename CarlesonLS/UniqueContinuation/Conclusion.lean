@@ -20,43 +20,40 @@ that `u = 0` near `0`.
 open MeasureTheory Filter Metric Set
 open scoped ContDiff Topology RealInnerProductSpace Gradient
 
-namespace CLS
+namespace CLS.UniqueContinuation
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-set_option hygiene false in
-local notation "X" => EuclideanSpace ℝ ι
+local notation:max "ℝ^" ι:max => EuclideanSpace ℝ ι
 
 namespace Reduced
 
-variable {M : X → X →L[ℝ] X} {V u : X → ℝ} {r C : ℝ} (h : Reduced M V u r C)
+variable {M : ℝ^ι → ℝ^ι →L[ℝ] ℝ^ι} {V u : ℝ^ι → ℝ} {r C : ℝ} (h : Reduced M V u r C)
 include h
 
 /-- If `H` vanishes at `s > 0`, then `u` vanishes on the ball of radius `√s`. -/
-lemma eventually_eq_zero_of_intH_eq_zero {s : ℝ} (hs0 : 0 < s) (hs : s < r ^ 2)
-    (h0 : h.intH s = 0) : ∀ᶠ x in 𝓝 (0 : X), u x = 0 := by
-  have i1 := h.adm_u_sq.integrable h hs two_ne_zero
-  have i2 := ((h.adm_muF.mul h h.adm_u_sq).integrable h hs two_ne_zero).const_mul 2
-  have hnn : ∀ x : X, 0 ≤ u x ^ 2 * wt s 2 x := fun x ↦
+private lemma eventually_eq_zero_of_intH_eq_zero {s : ℝ} (hs0 : 0 < s) (hs : s < r ^ 2)
+    (h0 : intH M u s = 0) : ∀ᶠ x in 𝓝 (0 : ℝ^ι), u x = 0 := by
+  have i1 := h.integrable_wt h.bdd_u_sq hs two_ne_zero
+  have i2 := (h.integrable_wt (h.bdd_muF.mul h.bdd_u_sq) hs two_ne_zero).const_mul 2
+  have hnn : ∀ x : ℝ^ι, 0 ≤ u x ^ 2 * wt s 2 x := fun x ↦
     mul_nonneg (sq_nonneg _) (wt_nonneg _ _ _)
   have hle : ∫ x, u x ^ 2 * wt s 2 x ≤ 0 := by
-    have : ∫ x, u x ^ 2 * wt s 2 x ≤ 2 * h.intH s := by
+    have : ∫ x, u x ^ 2 * wt s 2 x ≤ 2 * intH M u s := by
       rw [intH, ← integral_const_mul]
       refine integral_mono i1 i2 fun x ↦ ?_
       by_cases hw : wt s 2 x = 0
       · simp [hw]
       have hx := h.norm_lt_of_wt hs two_ne_zero hw
-      have h8 : u x ^ 2 ≤ 2 * (muF M x * u x ^ 2) := by
-        have := mul_le_mul_of_nonneg_right (h.muF_bounds hx).1 (sq_nonneg (u x))
-        linarith
-      exact (mul_le_mul_of_nonneg_right h8 (wt_nonneg _ _ _)).trans_eq (by ring)
+      exact (mul_le_mul_of_nonneg_right (h.sq_le_two_mul_muF hx) (wt_nonneg _ _ _)).trans_eq
+        (by ring)
     linarith
   have hae : (fun x ↦ u x ^ 2 * wt s 2 x) =ᵐ[volume] fun _ ↦ 0 :=
     (integral_eq_zero_iff_of_nonneg hnn i1).1 (le_antisymm hle (integral_nonneg hnn))
   have hc : Continuous fun x ↦ u x ^ 2 * wt s 2 x :=
     (h.continuous_u.pow 2).mul (continuous_wt s 2)
   have heq := Measure.eq_of_ae_eq hae hc continuous_const
-  filter_upwards [ball_mem_nhds (0 : X) (Real.sqrt_pos.2 hs0)] with x hx
+  filter_upwards [ball_mem_nhds (0 : ℝ^ι) (Real.sqrt_pos.2 hs0)] with x hx
   rw [mem_ball_zero_iff, Real.lt_sqrt (norm_nonneg _)] at hx
   have h1 : u x ^ 2 * wt s 2 x = 0 := congr_fun heq x
   have h2 : wt s 2 x ≠ 0 := by
@@ -64,11 +61,11 @@ lemma eventually_eq_zero_of_intH_eq_zero {s : ℝ} (hs0 : 0 < s) (hs : s < r ^ 2
     exact pow_ne_zero _ (sub_pos.2 hx).ne'
   exact pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 h1).resolve_right h2)
 
-/-- The hypotheses of the lemma on the frequency, if `H` does not vanish. -/
-lemma frequencyData (hpos : ∀ s ∈ Ioc 0 (r ^ 2 / 2), 0 < h.intH s) :
+/-- If `H` does not vanish, the integrals satisfy the hypotheses of the frequency lemma. -/
+private lemma frequencyData (hpos : ∀ s ∈ Ioc 0 (r ^ 2 / 2), 0 < intH M u s) :
     FrequencyData (2 + Fintype.card ι / 2)
       (C * (72 * Fintype.card ι + 150) + 6 * C + 3 * Fintype.card ι * C) (r ^ 2 / 2)
-      h.intH h.intD h.intK h.intY h.intG
+      (intH M u) (intD M u) (intK V u) (intY M u) (intG M u)
       (fun s ↦ 2 * ∫ x, muF M x * u x ^ 2 * wt s 1 x)
       (fun s ↦ 3 * ∫ x, qF M u x * wt s 2 x)
       (fun s ↦ 3 * ∫ x, V x * u x ^ 2 * wt s 2 x) := by
@@ -97,17 +94,16 @@ lemma frequencyData (hpos : ∀ s ∈ Ioc 0 (r ^ 2 / 2), 0 < h.intH s) :
       abs_K := fun s hs ↦ ?_
       abs_deriv_K := fun s hs ↦ ?_
       cauchy_schwarz := fun s hs ↦ h.intY_sq_le (hlt s hs) }
-  · refine (h.abs_deriv_intH_sub hs.1.le (hlt s hs)).trans ?_
+  · refine (h.abs_deriv_intH_sub (hlt s hs)).trans ?_
     have := h.intH_nonneg (hlt s hs)
     gcongr
     linarith
-  · have hs1 : s ≤ 1 := by linarith [hs.2]
-    refine (h.abs_deriv_intD_sub hs.1.le hs1 (hlt s hs)).trans ?_
+  · refine (h.abs_deriv_intD_sub (hlt s hs)).trans ?_
     have := h.intH_nonneg (hlt s hs)
     have := h.intD_nonneg (hlt s hs)
     gcongr
     linarith
-  · refine (h.abs_intK_le hs.1.le (hlt s hs)).trans ?_
+  · refine (h.abs_intK_le (hlt s hs)).trans ?_
     have := h.intH_nonneg (hlt s hs)
     have := hs.1.le
     gcongr
@@ -118,20 +114,21 @@ lemma frequencyData (hpos : ∀ s ∈ Ioc 0 (r ^ 2 / 2), 0 < h.intH s) :
     linarith
 
 /-- If `u` is flat at `0`, then `H(s) = O(s^n)`. -/
-lemma exists_intH_le (hflat : IsFlatAt u 0) (n : ℕ) :
-    ∃ K δ : ℝ, 0 < δ ∧ ∀ s ∈ Ioo 0 δ, h.intH s ≤ K * s ^ n := by
+private lemma exists_intH_le (hflat : IsFlatAt u 0) (n : ℕ) :
+    ∃ K δ : ℝ, 0 < δ ∧ ∀ s ∈ Ioo 0 δ, intH M u s ≤ K * s ^ n := by
   obtain ⟨c, hc⟩ := (hflat n).bound
   obtain ⟨ε, hε, hεu⟩ := Metric.eventually_nhds_iff.1 hc
-  refine ⟨2 * c ^ 2 * volume.real (closedBall (0 : X) 1), min (min (ε ^ 2) (r ^ 2)) 1,
+  refine ⟨2 * c ^ 2 * volume.real (closedBall (0 : ℝ^ι) 1), min (min (ε ^ 2) (r ^ 2)) 1,
     lt_min (lt_min (pow_pos hε 2) (pow_pos h.r_pos 2)) one_pos, fun s hs ↦ ?_⟩
   obtain ⟨hs0, hs1⟩ := hs
   rw [lt_min_iff, lt_min_iff] at hs1
   obtain ⟨⟨hsε, hsr⟩, hs1⟩ := hs1
-  have hi : Integrable ((closedBall (0 : X) 1).indicator fun _ ↦ 2 * c ^ 2 * s ^ n) :=
+  have hi : Integrable ((closedBall (0 : ℝ^ι) 1).indicator fun _ ↦ 2 * c ^ 2 * s ^ n) :=
     (integrableOn_const (measure_closedBall_lt_top.ne)).integrable_indicator
       measurableSet_closedBall
-  have hle : h.intH s ≤ ∫ x, (closedBall (0 : X) 1).indicator (fun _ ↦ 2 * c ^ 2 * s ^ n) x := by
-    refine integral_mono ((h.adm_muF.mul h h.adm_u_sq).integrable h hsr two_ne_zero) hi
+  have hle : intH M u s
+      ≤ ∫ x, (closedBall (0 : ℝ^ι) 1).indicator (fun _ ↦ 2 * c ^ 2 * s ^ n) x := by
+    refine integral_mono (h.integrable_wt (h.bdd_muF.mul h.bdd_u_sq) hsr two_ne_zero) hi
       fun x ↦ ?_
     by_cases hw : wt s 2 x = 0
     · simp only [hw, mul_zero]
@@ -141,7 +138,7 @@ lemma exists_intH_le (hflat : IsFlatAt u 0) (n : ℕ) :
       by_contra! hlt
       exact hw (wt_eq_zero two_ne_zero hlt)
     have hxε : ‖x‖ < ε := lt_of_pow_lt_pow_left₀ 2 hε.le (hxs.trans hsε)
-    have hx1 : x ∈ closedBall (0 : X) 1 :=
+    have hx1 : x ∈ closedBall (0 : ℝ^ι) 1 :=
       mem_closedBall_zero_iff.2 (hx.le.trans h.r_le_one)
     rw [indicator_of_mem hx1]
     have hu : |u x| ≤ c * ‖x‖ ^ n := by
@@ -159,15 +156,15 @@ lemma exists_intH_le (hflat : IsFlatAt u 0) (n : ℕ) :
   linarith
 
 /-- **Strong unique continuation** for the reduced problem. -/
-theorem eventually_eq_zero (hflat : IsFlatAt u 0) : ∀ᶠ x in 𝓝 (0 : X), u x = 0 := by
+theorem eventually_eq_zero (hflat : IsFlatAt u 0) : ∀ᶠ x in 𝓝 (0 : ℝ^ι), u x = 0 := by
   have hr2 : 0 < r ^ 2 := pow_pos h.r_pos 2
   have hlt : ∀ s ∈ Ioc 0 (r ^ 2 / 2), s < r ^ 2 := fun s hs ↦
     hs.2.trans_lt (half_lt_self hr2)
-  by_cases hz : ∃ s ∈ Ioc 0 (r ^ 2 / 2), h.intH s = 0
+  by_cases hz : ∃ s ∈ Ioc 0 (r ^ 2 / 2), intH M u s = 0
   · obtain ⟨s, hs, h0⟩ := hz
     exact h.eventually_eq_zero_of_intH_eq_zero hs.1 (hlt s hs) h0
   push Not at hz
-  have hpos : ∀ s ∈ Ioc 0 (r ^ 2 / 2), 0 < h.intH s := fun s hs ↦
+  have hpos : ∀ s ∈ Ioc 0 (r ^ 2 / 2), 0 < intH M u s := fun s hs ↦
     (h.intH_nonneg (hlt s hs)).lt_of_ne' (hz s hs)
   obtain ⟨Λ, c, hc, hΛ⟩ := (h.frequencyData hpos).exists_rpow_le
   obtain ⟨n, hn⟩ := exists_nat_gt Λ
@@ -189,4 +186,4 @@ theorem eventually_eq_zero (hflat : IsFlatAt u 0) : ∀ᶠ x in 𝓝 (0 : X), u 
 
 end Reduced
 
-end CLS
+end CLS.UniqueContinuation

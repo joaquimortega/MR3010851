@@ -22,26 +22,42 @@ Nothing here refers to the space on which the integrals are taken.
 
 open Set Real
 
-namespace CLS
+namespace CLS.UniqueContinuation
 
 /-- The hypotheses on the functions `H`, `D`, `K`, `Y`, `G` on `(0, s₀]`. The number `a` is
 `2 + d / 2`. -/
 structure FrequencyData (a C s₀ : ℝ) (H D K Y G H' D' K' : ℝ → ℝ) : Prop where
+  /-- The dimensional constant is nonnegative. -/
   a_nonneg : 0 ≤ a
+  /-- The error constant is nonnegative. -/
   C_nonneg : 0 ≤ C
+  /-- The interval is not empty. -/
   s₀_pos : 0 < s₀
+  /-- The interval lies in `(0, 1]`. -/
   s₀_le_one : s₀ ≤ 1
+  /-- `H'` is the derivative of `H`. -/
   hasDerivAt_H : ∀ s ∈ Ioc 0 s₀, HasDerivAt H (H' s) s
+  /-- `D'` is the derivative of `D`. -/
   hasDerivAt_D : ∀ s ∈ Ioc 0 s₀, HasDerivAt D (D' s) s
+  /-- `K'` is the derivative of `K`. -/
   hasDerivAt_K : ∀ s ∈ Ioc 0 s₀, HasDerivAt K (K' s) s
+  /-- `H` does not vanish. -/
   H_pos : ∀ s ∈ Ioc 0 s₀, 0 < H s
+  /-- `D` is nonnegative. -/
   D_nonneg : ∀ s ∈ Ioc 0 s₀, 0 ≤ D s
+  /-- `G` is nonnegative. -/
   G_nonneg : ∀ s ∈ Ioc 0 s₀, 0 ≤ G s
+  /-- The energy identity. -/
   energy : ∀ s ∈ Ioc 0 s₀, D s - K s = 6 * Y s
+  /-- The identity for the derivative of `H`. -/
   deriv_H : ∀ s ∈ Ioc 0 s₀, |s * H' s - a * H s - Y s| ≤ C * √s * H s
+  /-- The identity for the derivative of `D`. -/
   deriv_D : ∀ s ∈ Ioc 0 s₀, |s * D' s - a * D s - 6 * G s| ≤ C * √s * (D s + H s)
+  /-- The potential term is small compared with `H`. -/
   abs_K : ∀ s ∈ Ioc 0 s₀, |K s| ≤ C * s * H s
+  /-- The derivative of the potential term is bounded by `H`. -/
   abs_deriv_K : ∀ s ∈ Ioc 0 s₀, |K' s| ≤ C * H s
+  /-- The Cauchy–Schwarz inequality for `Y`. -/
   cauchy_schwarz : ∀ s ∈ Ioc 0 s₀, Y s ^ 2 ≤ H s * G s
 
 namespace FrequencyData
@@ -49,12 +65,13 @@ namespace FrequencyData
 variable {a C s₀ : ℝ} {H D K Y G H' D' K' : ℝ → ℝ}
 
 /-- The modified frequency `F = (D - K) / H + C + 1`. -/
-noncomputable def freq (C : ℝ) (H D K : ℝ → ℝ) (s : ℝ) : ℝ := (D s - K s) / H s + C + 1
+private noncomputable def freq (C : ℝ) (H D K : ℝ → ℝ) (s : ℝ) : ℝ := (D s - K s) / H s + C + 1
 
 variable (h : FrequencyData a C s₀ H D K Y G H' D' K')
 include h
 
-lemma neg_le_div {s : ℝ} (hs : s ∈ Ioc 0 s₀) : -C ≤ (D s - K s) / H s := by
+/-- The quotient `(D - K) / H` is bounded below by `-C`. -/
+private lemma neg_le_div {s : ℝ} (hs : s ∈ Ioc 0 s₀) : -C ≤ (D s - K s) / H s := by
   rw [le_div_iff₀ (h.H_pos s hs)]
   have h1 := (abs_le.1 (h.abs_K s hs)).2
   have h2 : C * s * H s ≤ C * 1 * H s := by
@@ -64,12 +81,14 @@ lemma neg_le_div {s : ℝ} (hs : s ∈ Ioc 0 s₀) : -C ≤ (D s - K s) / H s :=
     exact hs.2.trans h.s₀_le_one
   linarith [h.D_nonneg s hs]
 
-lemma one_le_freq {s : ℝ} (hs : s ∈ Ioc 0 s₀) : 1 ≤ freq C H D K s := by
+/-- The modified frequency is at least `1`. -/
+private lemma one_le_freq {s : ℝ} (hs : s ∈ Ioc 0 s₀) : 1 ≤ freq C H D K s := by
   have := h.neg_le_div hs
   unfold freq
   linarith
 
-lemma D_le {s : ℝ} (hs : s ∈ Ioc 0 s₀) : D s ≤ freq C H D K s * H s := by
+/-- `D` is at most the modified frequency times `H`. -/
+private lemma D_le_freq_mul {s : ℝ} (hs : s ∈ Ioc 0 s₀) : D s ≤ freq C H D K s * H s := by
   have hH := h.H_pos s hs
   have h1 := (abs_le.1 (h.abs_K s hs)).2
   have h2 : C * s * H s ≤ C * 1 * H s := by
@@ -82,8 +101,8 @@ lemma D_le {s : ℝ} (hs : s ∈ Ioc 0 s₀) : D s ≤ freq C H D K s * H s := b
     ring
   linarith
 
-/-- The derivative of the frequency is bounded below. -/
-lemma le_deriv_freq {s : ℝ} (hs : s ∈ Ioc 0 s₀) :
+/-- The logarithmic derivative of the frequency is at least a constant times `-s^(-1/2)`. -/
+private lemma le_deriv_freq {s : ℝ} (hs : s ∈ Ioc 0 s₀) :
     ∃ F', HasDerivAt (freq C H D K) F' s ∧
       -(C * (a + 3) + (C + 2) * C) * √s * freq C H D K s ≤ s * F' := by
   have hH := h.H_pos s hs
@@ -95,7 +114,7 @@ lemma le_deriv_freq {s : ℝ} (hs : s ∈ Ioc 0 s₀) :
   · exact ((((h.hasDerivAt_D s hs).sub (h.hasDerivAt_K s hs)).div (h.hasDerivAt_H s hs)
       hH.ne').add_const C).add_const 1
   have hF1 := h.one_le_freq hs
-  have hDF := h.D_le hs
+  have hDF := h.D_le_freq_mul hs
   have hFN : freq C H D K s = (D s - K s) / H s + C + 1 := rfl
   have hNC := h.neg_le_div hs
   have hIY := h.energy s hs
@@ -158,7 +177,7 @@ lemma le_deriv_freq {s : ℝ} (hs : s ∈ Ioc 0 s₀) :
   nlinarith
 
 /-- The frequency is bounded on `(0, s₀]`. -/
-lemma exists_freq_le : ∃ F₀, 0 ≤ F₀ ∧ ∀ s ∈ Ioc 0 s₀, freq C H D K s ≤ F₀ := by
+private lemma exists_freq_le : ∃ F₀, 0 ≤ F₀ ∧ ∀ s ∈ Ioc 0 s₀, freq C H D K s ≤ F₀ := by
   set c := C * (a + 3) + (C + 2) * C
   have hc0 : 0 ≤ c := by
     have := h.C_nonneg
@@ -259,4 +278,4 @@ theorem exists_rpow_le : ∃ Λ c : ℝ, 0 < c ∧ ∀ s ∈ Ioc 0 s₀, c * s ^
 
 end FrequencyData
 
-end CLS
+end CLS.UniqueContinuation
