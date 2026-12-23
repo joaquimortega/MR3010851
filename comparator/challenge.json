@@ -1,0 +1,23 @@
+{
+ "root": "CarlesonLS.Final",
+ "challenge": "CLSChallenge",
+ "solution": "CLSSolution",
+ "theorems": [
+  "CLS.Final.theorem11",
+  "CLS.Final.theorem12",
+  "CLS.Final.theorem42",
+  "CLS.Final.lemma44",
+  "CLS.Final.theorem46",
+  "CLS.Final.proposition34",
+  "CLS.Final.corollary33",
+  "CLS.Final.bernstein_sup",
+  "CLS.Final.proposition57",
+  "CLS.Final.tendsto_finrank",
+  "CLS.Final.measure_zeros"
+ ],
+ "prefixes": [
+  "CarlesonLS",
+  "AnalysisToolkit",
+  "TauCeti"
+ ]
+}

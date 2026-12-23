@@ -19,3 +19,10 @@ name = "CarlesonLS"
 weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
+
+# Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
+[[lean_lib]]
+name = "CLSChallenge"
+
+[[lean_lib]]
+name = "CLSSolution"
