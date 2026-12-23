@@ -6,7 +6,7 @@ system of eigenfunctions `φ_i` with `Δφ_i = -s_i²φ_i` (`BL.SpectralSystem`,
 
 **Vendored layer** (`CarlesonLS/BL/`, namespace `BL`, see `VENDORED.md`), from the finished project MR2956935 (same authors): existence of `S` (`BL.exists_isLaplace`), and `h.isLocalized hm : S.IsLocalized m` for `h : S.IsLaplace I`. It gives
 the volume of small balls, the local Weyl law with error `o(Λ^m)`, the decay of the kernels of smooth multipliers, and their consequences `exists_volume_le`, `exists_le_volume`, `exists_diag_bounds`, `exists_finrank_bounds`, `exists_integral_decay_le`,
-`exists_card_ball_le`, `exists_bernstein`, … (namespace `BL.SpectralSystem.IsLocalized`, files `BL/Estimates`, `BL/PlancherelPolya`). Section 2 of the paper is this layer.
+`exists_card_ball_le`, `exists_bernstein`, … (namespace `BL.SpectralSystem.IsLocalized`, files `BL/Estimates`, `BL/PlancherelPolya`). Section 2 of the paper is this layer (`kernel_diag_asymptotic` in `Remarks` is not repeated in `Final`, because it is written with an orthonormal system).
 
 | Doc | Lean file | Content | Depends on |
 |---|---|---|---|

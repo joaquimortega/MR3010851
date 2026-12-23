@@ -7,7 +7,7 @@ Depends on M01, M04, `BL.Estimates`, `BL.PlancherelPolya` (`exists_colouring`). 
    (⇒) Let `f = K_Λ(ξ,·) ∈ S.E Λ`: `∫f² = K_Λ(ξ,ξ)`, `cΛ^m ≤ f(ξ) = K_Λ(ξ,ξ) ≤ CΛ^m`. By Prop. 3.4 and `BL.abs_sub_le_of_norm_mgradient_le`: `|f(w)-f(ξ)| ≤ d(ξ,w)C√kΛ√(K_Λ(ξ,ξ)) ≤ C₂Λd(ξ,w)Λ^m`. For `d(ξ,w) < c₀/Λ`, `c₀ = min(1/2, c/(2C₂))`: `f(w) ≥ cΛ^m/2`.
    So `(c²/4)Λ^{2m}μ_L(B(ξ,c₀/Λ)) ≤ ∫⁻f²dμ_L ≤ C·CΛ^m`, hence `μ_L(B(ξ,c₀/Λ)) ≤ C'Λ^{-m} ≤ C''/k`; then `lemma44`. (The paper argues by contradiction with a sequence; it is the same computation.)
 3. `remark43`: `cΛ^{-m} ≤ V(B(ξ,1/Λ)) ≤ CΛ^{-m}` and `k ≃ Λ^m`.
-4. `theorem46`. Apply 2 to `μ_L = (1/k)∑_jδ_{z_{Lj}}`: `∫⁻f²dμ_L = (1/k)∑_jf(z_{Lj})²`, so (4.2) is `IsCarleson`, that is `#{j : z_{Lj} ∈ B(ξ,1/Λ)} ≤ C` for all `L, ξ`.
+4. `theorem46`. **Use the vendored `BL.SpectralSystem.IsLocalized.theorem3`** for the family `L ↦ Z(L²)`; the complete proof is in `scratch/rv1_theorem46.lean` of the main folder (written by the referee). The proof of the paper is the following. Apply 2 to `μ_L = (1/k)∑_jδ_{z_{Lj}}`: `∫⁻f²dμ_L = (1/k)∑_jf(z_{Lj})²`, so (4.2) is `IsCarleson`, that is `#{j : z_{Lj} ∈ B(ξ,1/Λ)} ≤ C` for all `L, ξ`.
    (⇒) Points of one colour are `ε/Λ`-separated: at most `C(1+1)^m` of them are in `B(ξ,1/Λ)` (`exists_card_ball_le` with `R = 1`, applied to the points of that colour reindexed by `Fin`), and there are `N` colours.
    (⇐) At most `N₀` points in each ball of radius `1/Λ`: colour with `BL.exists_colouring` for the relation `d(z_{Lj},z_{Lk}) < 1/Λ`; `N = N₀+1`, `ε = 1`.
 5. `remark47`: `⟨f,K_Λ(z,·)⟩ = f(z)` (`reproducing`), `∫K_Λ(z,·)² = K_Λ(z,z) ≃ Λ^m ≃ k`.

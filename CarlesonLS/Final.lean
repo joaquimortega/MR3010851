@@ -42,8 +42,7 @@ theorem spectralSpace_eq {S : BL.SpectralSystem M (riemannianVolume I M)} (h : S
     {L : ℝ} (hL : 0 ≤ L) : spectralSpace I M L = S.E (√L) := by
   sorry
 
-omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [Nonempty M] [MeasurableSpace M]
-  [BorelSpace M] in
+omit [CompactSpace M] [IsRiemannianManifold I M] [Nonempty M] [MeasurableSpace M] [BorelSpace M] in
 /-- The norm of the gradient in coordinates. -/
 theorem gradNorm_eq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
     gradNorm I f x = ‖mgradient I f x‖ := by
@@ -88,6 +87,7 @@ theorem proposition34 (hm : 1 ≤ finrank ℝ E) (hV : BL.IsVolume I V) :
   sorry
 
 variable (I M) in
+omit [Nonempty M] in
 /-- **Corollary 3.3** (Bernstein's inequality): `‖∇u‖_∞ ≤ C √l ‖u‖_∞` if `Δ u = -l u`. -/
 theorem corollary33 : ∃ C : ℝ, 0 < C ∧ ∀ (u : M → ℝ) (l : ℝ), ContMDiff I 𝓘(ℝ) ∞ u → 0 ≤ l →
     (∀ x, BL.laplacian I u x = -l * u x) → ∀ B : ℝ, (∀ x, |u x| ≤ B) →

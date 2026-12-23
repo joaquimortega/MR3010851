@@ -38,14 +38,32 @@ noncomputable def metricLaplacian (g : EuclideanSpace ℝ ι → Matrix ι ι �
     (u : EuclideanSpace ℝ ι → ℝ) (x : EuclideanSpace ℝ ι) : ℝ :=
   (√(g x).det)⁻¹ * divForm (fun y ↦ √(g y).det • (g y)⁻¹) u x
 
+/-- **Remark 5.10**, in weak form. Let `A^n → A₀` and `H_n → H` locally uniformly, `A^n` with its
+first derivatives, with `∑ ∂_i (A^n_{ij} ∂_j H_n) = 0`. Then `H` is a weak solution of the equation of the
+limit matrix `A₀`. -/
+theorem integral_mul_divForm_transpose_eq_zero_of_tendsto {Ω : Set (EuclideanSpace ℝ ι)}
+    (hΩ : IsOpen Ω) {A : ℕ → EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {A₀ : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {G : ℕ → EuclideanSpace ℝ ι → ℝ}
+    {G₀ : EuclideanSpace ℝ ι → ℝ}
+    (hA : ∀ᶠ n in atTop, ∀ i j, ContDiffOn ℝ 1 (fun x ↦ A n x i j) Ω)
+    (hA₀ : ∀ i j, ContDiffOn ℝ 1 (fun x ↦ A₀ x i j) Ω)
+    (hA0 : ∀ i j, TendstoLocallyUniformlyOn (fun n x ↦ A n x i j) (fun x ↦ A₀ x i j) atTop Ω)
+    (hA1 : ∀ i j, TendstoLocallyUniformlyOn (fun n x ↦ fderiv ℝ (fun y ↦ A n y i j) x)
+      (fun x ↦ fderiv ℝ (fun y ↦ A₀ y i j) x) atTop Ω)
+    (hG : ∀ᶠ n in atTop, ContDiffOn ℝ 2 (G n) Ω)
+    (hdiv : ∀ᶠ n in atTop, ∀ x ∈ Ω, divForm (A n) (G n) x = 0)
+    (hlim : TendstoLocallyUniformlyOn G G₀ atTop Ω) {φ : EuclideanSpace ℝ ι → ℝ}
+    (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
+    ∫ x, G₀ x * divForm (fun y ↦ (A₀ y).transpose) φ x = 0 := by
+  sorry
+
 /-- The limit of solutions of `∑ ∂_i (A^n_{ij} ∂_j H_n) = 0` is harmonic if `A^n → 1` with its first
-derivatives, locally uniformly. This is Lemma 5.9 in the form of Remark 5.10, where the metrics are
-not rescalings of one metric. -/
+derivatives, locally uniformly. This is the case of Remark 5.10 that is used in the proof of
+Proposition 5.11: the limit metric is Euclidean, the metrics are not rescalings of one metric. -/
 theorem harmonicOnNhd_of_tendsto {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω)
     {A : ℕ → EuclideanSpace ℝ ι → Matrix ι ι ℝ} {G : ℕ → EuclideanSpace ℝ ι → ℝ}
     {G₀ : EuclideanSpace ℝ ι → ℝ}
     (hA : ∀ᶠ n in atTop, ∀ i j, ContDiffOn ℝ 1 (fun x ↦ A n x i j) Ω)
-    (hAs : ∀ᶠ n in atTop, ∀ x ∈ Ω, (A n x).IsSymm)
     (hA0 : ∀ i j, TendstoLocallyUniformlyOn (fun n x ↦ A n x i j)
       (fun _ ↦ (1 : Matrix ι ι ℝ) i j) atTop Ω)
     (hA1 : ∀ i j, TendstoLocallyUniformlyOn (fun n x ↦ fderiv ℝ (fun y ↦ A n y i j) x)

@@ -39,12 +39,12 @@ def lowerHalfCircle : Set (AddCircle (2 * Real.pi)) :=
   {θ | (AddCircle.toCircle θ : ℂ).im < 0}
 
 /-- **Remark 5.12**, first part: for `p(z) = a z^n + b z̄^n` on the circle,
-`∫ |p|² = 2 ∫_{A} |p|²`, where `A` is the lower half circle. -/
-theorem remark512_integral (n : ℕ) (a b : ℂ) :
+`∫ |p|^q = 2 ∫_{A} |p|^q`, where `A` is the lower half circle. The paper has `q = 1` and `q = 2`. -/
+theorem remark512_integral (n q : ℕ) (a b : ℂ) :
     ∫ θ : AddCircle (2 * Real.pi), ‖a * (AddCircle.toCircle θ : ℂ) ^ n +
-        b * (starRingEnd ℂ (AddCircle.toCircle θ : ℂ)) ^ n‖ ^ 2 =
+        b * (starRingEnd ℂ (AddCircle.toCircle θ : ℂ)) ^ n‖ ^ q =
       2 * ∫ θ in lowerHalfCircle, ‖a * (AddCircle.toCircle θ : ℂ) ^ n +
-        b * (starRingEnd ℂ (AddCircle.toCircle θ : ℂ)) ^ n‖ ^ 2 := by
+        b * (starRingEnd ℂ (AddCircle.toCircle θ : ℂ)) ^ n‖ ^ q := by
   sorry
 
 /-- **Remark 5.12**, second part: the sequence `A_L = A` is not relatively dense. -/
@@ -107,7 +107,7 @@ theorem tendsto_finrank (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) :
 /-- **Remark 5.5**, corrected. A sequence is relatively dense if and only if it satisfies the
 condition for `L ≥ L₀` and the sets `A_L`, `1 ≤ L < L₀`, have measure bounded below. -/
 theorem remark55 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ → Set M}
-    (hA : ∀ L, MeasurableSet (A L)) {L₀ : ℝ} (hL₀ : 1 ≤ L₀) :
+    {L₀ : ℝ} (hL₀ : 1 ≤ L₀) :
     IsRelativelyDense (riemannianVolume I M) A ↔
       (∃ r : ℝ, 0 < r ∧ ∃ ρ : ℝ, 0 < ρ ∧ ∀ L : ℝ, L₀ ≤ L → ∀ z : M,
         ρ ≤ (riemannianVolume I M).real (A L ∩ Metric.ball z (r / √L)) /
@@ -127,13 +127,13 @@ theorem theorem56_on (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {T : Set ℝ
   sorry
 
 /-- The example after Remark 5.5: the complement of the balls `B(z_{Lj}, s / (10 √L))`, where `s` is
-the separation constant of the family. It is relatively dense if `s` is small. (For a large `s` it
-can be empty for the first values of `L`.) -/
-theorem isRelativelyDense_compl_balls (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) :
-    ∃ s₀ : ℝ, 0 < s₀ ∧ ∀ s : ℝ, 0 < s → s ≤ s₀ → ∀ Z : BL.TriangularFamily M,
-      (∀ L : ℝ, 1 ≤ L → ∀ j k, j ≠ k → s / √L ≤ dist (Z.pt L j) (Z.pt L k)) →
-        IsRelativelyDense (riemannianVolume I M)
-          fun L ↦ (⋃ j, Metric.ball (Z.pt L j) (s / (10 * √L)))ᶜ := by
+the separation constant of the family, is relatively dense. The condition `s ≤ diam M` is necessary
+only if for some `L` there is one point. (Then `s` can be so large that `A_L` is empty.) -/
+theorem isRelativelyDense_compl_balls (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {s : ℝ}
+    (hs : 0 < s) (hsd : s ≤ Metric.diam (Set.univ : Set M)) {Z : BL.TriangularFamily M}
+    (hZ : ∀ L : ℝ, 1 ≤ L → ∀ j k, j ≠ k → s / √L ≤ dist (Z.pt L j) (Z.pt L k)) :
+    IsRelativelyDense (riemannianVolume I M)
+      fun L ↦ (⋃ j, Metric.ball (Z.pt L j) (s / (10 * √L)))ᶜ := by
   sorry
 
 end CLS

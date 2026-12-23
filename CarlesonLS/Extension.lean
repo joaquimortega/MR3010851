@@ -83,7 +83,7 @@ theorem contMDiff_ext (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ) (
     ContMDiff I 𝓘(ℝ) ∞ (ext S F a t) := by
   sorry
 
-/-- The extension is harmonic: `Δ_M h + ∂²h/∂t² = 0`. -/
+/-- The extension is harmonic: `Δ_M h + ∂²h/∂t² = 0` (use `hasDerivAt_ext` twice). -/
 theorem laplaceBeltrami_ext (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ) (t : ℝ) (z : M) :
     laplaceBeltrami I (ext S F a t) z = -ext S F (fun i ↦ S.lam i * (S.lam i * a i)) t z := by
   sorry

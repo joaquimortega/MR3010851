@@ -17,6 +17,7 @@ With `c` a constant that depends only on `M`: `|∇_Nη| ≤ c/ρ`, `|Δ_Nη| �
   `0 ≥ ζ²Δ_NP - 2P|∇_Nζ|² - 4Au⟨∇_Nζ,∇_Nu⟩ + ζPΔ_Nζ + 2AζP ≥ -2KζP - 8c²ζP/ρ² - 8A|u|√P √ζ c/ρ - c'ζP/ρ² + 2AζP`  (`ζ ≤ 1`).
   If `A₀ ≥ 2K + 8c² + c'` (`ρ ≤ 1`), then `AζP ≤ 8Ac|u|√(ζP)/ρ`, so `√(ζP) ≤ 8c|u|/ρ` and `Q(q) ≤ (64c² + A₀)B²/ρ²`.
 In both cases `P(z,t) ≤ Q(z,t) ≤ (64c² + A₀)B²/ρ²` (`η(z,t) = 1`).
+Names: `TauCeti.Manifold.laplaceBeltrami_nonpos_of_isLocalMax`, `contMDiff_norm_sq_mgradient`; `∂_s²Q ≤ 0` at a maximum: from `isLocalMin_of_deriv_deriv_pos` (if `Q'' > 0` and `Q' = 0` the point is also a local minimum, so `Q` is constant near it).
 In Lean it is convenient to do the computation at `q` with real numbers: `X = ∇` parts in the inner product space `T_wM × ℝ`, or separately for the two components.
 For `ρ > 1` apply the case `ρ = 1`; and `1/min(ρ,1) ≤ (1+ρ)/ρ`.
 

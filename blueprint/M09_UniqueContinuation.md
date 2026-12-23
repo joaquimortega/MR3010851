@@ -24,3 +24,6 @@ Then `(F e^{2C₂√s})' ≥ 0` on `(0,s₀]`, so `F(s) ≤ F(s₀)e^{2C₂√s�
 Flatness with `n > Λ`: `|u| ≤ C|x|^n` for `|x|` small, so `H(s) ≤ 2C²s^n·s²·vol(B(0,1)) ≤ C's^n`. As `s → 0`, `C's^{n-Λ} ≥ H(s₀)s₀^{-Λ} > 0` is false. ∎
 
 *Suggested order in Lean*: a structure `Data` with the reduced hypotheses; lemmas on `μ, U` (pointwise bounds); an abstract divergence lemma `∫∑_i∂_iF_i = 0`; derivatives in `s`; identities 1, 2, 3; an abstract lemma on real functions (`H, D, K, Y, G` with 1–5 ⟹ `H(s) ≥ c s^Λ`), which does not mention `X`. Split in two or three files (`UniqueContinuation/Frequency.lean` for the abstract lemma, `UniqueContinuation/Identities.lean`) if it is long.
+
+*Notes of the referee (rv2, F9).* (a) Define `U x = (‖x‖²/⟨Ax,x⟩)•Ax`: the junk value `U 0 = 0` is right, without `if`. `μ(0)` matters only on a null set. (b) `μ ≥ 1/2` only for `|x| ≤ R₁`; outside, what is differentiated is `w³T`, which is `0` near each such point because `s₀ < R₁²`.
+(c) The abstract lemma: for `H, D, K, Y, G : ℝ → ℝ` on `(0,s₀]`, `s₀ ≤ 1`, `H > 0`, `D, G ≥ 0`, `H, D, K` differentiable, and 1–5 with one constant `C`, there are `Λ, c > 0` with `H(s) ≥ c s^Λ`. `DV` is not needed.

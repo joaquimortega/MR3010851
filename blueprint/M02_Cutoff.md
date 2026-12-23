@@ -7,7 +7,7 @@
 For `z ∈ U_p`, `y = ψ(z)`, put `η = BL.chartLift I p y h`, `h(v) = χ(D v / r)`: `η(w) = χ(D(ψ(w) - y)/r)` in the chart, `0` outside.
 * Smooth: `BL.contMDiff_chartLift` (support in `B̄(y, r/D) ⊆ B̄(ψ(p), R)`).
 * `η(w) ≠ 0` ⟹ `w` in the chart and `|ψ(w)-y| < r/D` ⟹ `d(z,w) < r`. So `η = 0` if `d(z,w) ≥ r`.
-* If `d(z,w) ≤ κ r` with `κ = 1/(4D²)·κ'`: we need `w ∈ ψ⁻¹(B̄(ψ(p),R))` to use the lower bound of the distance. `ψ⁻¹(B(ψ(p),R))` is an open set containing the compact closure of `U_p`, so there is `t_p > 0` with `B(z,t_p) ⊆ ψ⁻¹(B(ψ(p),R))` for `z ∈ U_p`;
+* If `d(z,w) ≤ κ r`: we need `w ∈ ψ⁻¹(B̄(ψ(p),R))` to use the lower bound of the distance. `ψ⁻¹(B(ψ(p),R))` is an open set containing the compact closure of `U_p`, so there is `t_p > 0` with `B(z,t_p) ⊆ ψ⁻¹(B(ψ(p),R))` for `z ∈ U_p`;
   take `κ_p = min(t_p/2, 1/(2D²))` (`r ≤ 1`). Then `|ψ(w)-y| ≤ D κ r ≤ r/(2D)` and `η(w) = 1`.
 * Derivatives: `h` has `|Dh| ≤ cD/r`, `|D²h| ≤ cD²/r²`; in the chart `|∇η| ≤ D|Dh|` and `|Δη| ≤ ∑|g^{ij}||∂_{ij}h| + ∑|b_i||∂_i h| ≤ C/r²` (`r ≤ 1`). Off the closed support `η = 0` near the point (`BL.chartLift_eventuallyEq_zero`), so both vanish.
 

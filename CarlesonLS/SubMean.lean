@@ -65,7 +65,7 @@ theorem proposition34 [Nonempty M] (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E
 
 /-- **Corollary 3.3** (Bernstein's inequality for an eigenfunction): `‖∇u‖_∞ ≤ C √l ‖u‖_∞` if
 `Δ u = -l u`. -/
-theorem corollary33 [Nonempty M] (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧ ∀ (u : M → ℝ) (l : ℝ),
+theorem corollary33 (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧ ∀ (u : M → ℝ) (l : ℝ),
     ContMDiff I 𝓘(ℝ) ∞ u → 0 ≤ l → (∀ x, laplaceBeltrami I u x = -l * u x) →
       ∀ B : ℝ, (∀ x, |u x| ≤ B) → ∀ x, ‖mgradient I u x‖ ≤ C * √l * B := by
   sorry
@@ -77,7 +77,7 @@ theorem exists_bernstein_sup [Nonempty M] (h : S.IsLaplace I) (hm : 1 ≤ finran
   sorry
 
 /-- The `L²` Bernstein inequality: `‖∇f‖₂ ≤ √L ‖f‖₂` for `f ∈ E_L`. -/
-theorem integral_norm_mgradient_sq_le (h : S.IsLaplace I) {Λ : ℝ} (hΛ : 0 ≤ Λ) {f : M → ℝ}
+theorem integral_norm_mgradient_sq_le (h : S.IsLaplace I) {Λ : ℝ} {f : M → ℝ}
     (hf : f ∈ S.E Λ) :
     ∫ x, ‖mgradient I f x‖ ^ 2 ∂riemannianVolume I M ≤
       Λ ^ 2 * ∫ x, f x ^ 2 ∂riemannianVolume I M := by

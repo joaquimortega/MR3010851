@@ -46,7 +46,7 @@ theorem volume_zeros_eq_zero {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω
   sorry
 
 /-- A measure with `ν(B(a, s)) ≤ C s^m` is bounded by a multiple of Lebesgue measure. -/
-theorem exists_le_smul_volume {ν : Measure (EuclideanSpace ℝ ι)} {C : ℝ} (hC : 0 ≤ C)
+theorem exists_le_smul_volume {ν : Measure (EuclideanSpace ℝ ι)} {C : ℝ}
     (h : ∀ a, ∀ s : ℝ, 0 < s → ν (Metric.ball a s) ≤ ENNReal.ofReal (C * s ^ Fintype.card ι)) :
     ∃ C' : ENNReal, C' ≠ ⊤ ∧ ν ≤ C' • volume := by
   sorry
