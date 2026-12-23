@@ -8,3 +8,7 @@ Depends on M01, M06, M10, M11, `BL.Estimates`.
    * `Λ ≥ Λ₀`: for `w ∈ D`, `f(w)² ≤ C V(B(w,r/Λ))⁻¹∫_{A_L∩B(w,r/Λ)}f²`. Integrate over `M` and use Tonelli as in 1: `∫_Df² ≤ C'∫_{A_L}f²`.
    * `1 ≤ Λ < Λ₀`: `S.E Λ ≤ S.E Λ₀`, and `V(A_L) ≥ ρ₀V(B(z,r/Λ)) ≥ ρ₀V(B(z,min(r/Λ₀,1))) ≥ δ' > 0`; 2. (The paper does not consider this case: it uses tacitly that `L_n → ∞`, in Step 4 and through Lemma 5.9.)
 4. `theorem56`: `⟨proposition58, proposition511⟩`.
+
+## Implementation notes
+* `exists_integral_le_of_measure_ge` avoids subsequences: the sublevel sets `{|f| ≤ η}` are uniformly small for the coefficients on the unit sphere (compactness, `IsCompact.induction_on`).
+* The Tonelli computation of 1 is one private lemma (`integral_average_ball_le`), used twice. New public lemmas: `exists_volume_ball_le_mul`, `volume_ball_pos`.
