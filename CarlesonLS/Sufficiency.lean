@@ -269,6 +269,7 @@ theorem exists_setIntegral_compl_goodSet_le (h : S.IsLaplace I) (hm : 1 ≤ finr
     _ = D * Real.exp (2 * r) * ε * ∫ x, f x ^ 2 ∂riemannianVolume I M := by
         field_simp
 
+omit [Nonempty M] in
 /-- The inequality of Proposition 5.11 for bounded `L`: sets of measure at least `δ` control the
 norm in the finite dimensional space `E_{L₀}`. -/
 theorem exists_integral_le_of_measure_ge (h : S.IsLaplace I) (Λ₀ : ℝ) {δ : ℝ} (hδ : 0 < δ) :

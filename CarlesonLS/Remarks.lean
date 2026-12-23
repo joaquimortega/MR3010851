@@ -196,24 +196,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [Nonempty M] [MeasurableSpace M] [BorelSpace M]
   {S : BL.SpectralSystem M (riemannianVolume I M)}
 
-include I in
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [Nonempty M]
-  [MeasurableSpace M] [BorelSpace M] in
-/-- A Riemannian manifold with a distance (finite) is connected. -/
-theorem preconnectedSpace_of_isRiemannianManifold : PreconnectedSpace M := by
-  refine ⟨isPreconnected_of_forall_pair fun x _ y _ ↦ ?_⟩
-  have h : Manifold.riemannianEDist I x y < ⊤ := by
-    rw [← IsRiemannianManifold.out]
-    exact edist_lt_top x y
-  obtain ⟨γ, h0, h1, hγ, -⟩ := Manifold.exists_lt_of_riemannianEDist_lt h
-  exact ⟨γ '' Set.Icc 0 1, Set.subset_univ _, ⟨0, by simp, h0⟩, ⟨1, by simp, h1⟩,
-    isPreconnected_Icc.image γ hγ.continuousOn⟩
-
-/-- The constant `σ_m / (2π)^m` of Section 2, `σ_m = 2 π^{m/2} / (m Γ(m/2))`. -/
-noncomputable def weylConstant (m : ℕ) : ℝ :=
-  2 * Real.pi ^ ((m : ℝ) / 2) / (m * Real.Gamma ((m : ℝ) / 2)) / (2 * Real.pi) ^ m
-
 /-- The constant of the local Weyl law of the vendored layer is `weylConstant m`. -/
 theorem weylConstant_eq {m : ℕ} (hm : 1 ≤ m) :
     weylConstant m = (4 * Real.pi) ^ (-(m : ℝ) / 2) / Real.Gamma ((m : ℝ) / 2 + 1) := by
@@ -392,7 +374,7 @@ theorem isRelativelyDense_compl_balls (h : S.IsLaplace I) (hm : 1 ≤ finrank �
     (hZ : ∀ L : ℝ, 1 ≤ L → ∀ j k, j ≠ k → s / √L ≤ dist (Z.pt L j) (Z.pt L k)) :
     IsRelativelyDense (riemannianVolume I M)
       fun L ↦ (⋃ j, Metric.ball (Z.pt L j) (s / (10 * √L)))ᶜ := by
-  have : PreconnectedSpace M := preconnectedSpace_of_isRiemannianManifold (I := I)
+  have : PreconnectedSpace M := preconnectedSpace_of_isRiemannianManifold I M
   have hS := h.isLocalized hm
   obtain ⟨c, hc, hlow⟩ := hS.exists_le_volume
   obtain ⟨C, hC, hup⟩ := hS.exists_volume_le

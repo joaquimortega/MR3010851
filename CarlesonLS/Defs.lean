@@ -64,6 +64,10 @@ def IsFiniteUnionSeparated (N : ℕ) (Z : BL.TriangularFamily M) : Prop :=
 
 end Metric
 
+/-- The constant `σ_m / (2π)^m` of Section 2, `σ_m = 2 π^{m/2} / (m Γ(m/2))`. -/
+noncomputable def weylConstant (m : ℕ) : ℝ :=
+  2 * Real.pi ^ ((m : ℝ) / 2) / (m * Real.Gamma ((m : ℝ) / 2)) / (2 * Real.pi) ^ m
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]

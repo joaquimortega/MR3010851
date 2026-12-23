@@ -641,8 +641,8 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M]
   [BorelSpace M] in
 variable (I M) in
 include I in
-/-- A compact connected Riemannian manifold with its distance is path connected. -/
-private theorem preconnectedSpace_of_isRiemannianManifold : PreconnectedSpace M := by
+/-- A Riemannian manifold with its (finite) distance is connected. -/
+theorem preconnectedSpace_of_isRiemannianManifold : PreconnectedSpace M := by
   have : IsManifold I 1 M := .of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
   refine ⟨isPreconnected_of_forall_pair fun p _ q _ ↦ ?_⟩
   have hpq : Manifold.riemannianEDist I p q < ⊤ := by

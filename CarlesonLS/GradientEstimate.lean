@@ -45,6 +45,98 @@ private theorem deriv_deriv_nonpos_of_isLocalMax {f : ℝ → ℝ} {x : ℝ} (h 
     simp
   exact hpos.ne' h0
 
+/-- The bounds for the derivatives of the square of the cut-off `(η θ)²`: `e`, `G`, `l` are the
+values of `η`, `∇η`, `Δη`, and `θs`, `θ1`, `θ2` those of `θ`, `θ'`, `θ''`. -/
+private theorem cutoff_bounds {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+    {C₀ c ρ e θs θ1 θ2 l : ℝ} {G : W} (hC₀ : 0 < C₀) (hc : 0 ≤ c) (hρ : 0 < ρ) (he0 : 0 ≤ e)
+    (he1 : e ≤ 1) (hθn : 0 ≤ θs) (hθ1 : θs ≤ 1) (hθ'le : |θ1| ≤ c / ρ) (hθ''le : |θ2| ≤ c / ρ ^ 2)
+    (hG : ‖G‖ ≤ C₀ / ρ) (hl : |l| ≤ C₀ / ρ ^ 2) :
+    ‖θs ^ 2 • (2 * e) • G‖ ^ 2 + (e ^ 2 * (2 * θs * θ1)) ^ 2
+        ≤ 4 * (C₀ + c) ^ 2 * (e * θs) ^ 2 / ρ ^ 2 ∧
+      |θs ^ 2 * (2 * e * l + 2 * ‖G‖ ^ 2) + e ^ 2 * (2 * θ1 ^ 2 + 2 * θs * θ2)|
+        ≤ (2 * C₀ + 2 * C₀ ^ 2 + 2 * c ^ 2 + 2 * c) / ρ ^ 2 := by
+  constructor
+  · have hx : ‖θs ^ 2 • (2 * e) • G‖ ≤ 2 * (e * θs) * (C₀ / ρ) := by
+      rw [norm_smul, norm_smul, Real.norm_of_nonneg (sq_nonneg _),
+        Real.norm_of_nonneg (by positivity)]
+      calc θs ^ 2 * (2 * e * ‖G‖) ≤ θs ^ 2 * (2 * e * (C₀ / ρ)) := by gcongr
+        _ = 2 * (e * θs) * (C₀ / ρ) * θs := by ring
+        _ ≤ 2 * (e * θs) * (C₀ / ρ) := mul_le_of_le_one_right (by positivity) hθ1
+    have hs : |e ^ 2 * (2 * θs * θ1)| ≤ 2 * (e * θs) * (c / ρ) := by
+      rw [abs_mul, abs_of_nonneg (sq_nonneg _), abs_mul,
+        abs_of_nonneg (by positivity : 0 ≤ 2 * θs)]
+      calc e ^ 2 * (2 * θs * |θ1|) ≤ e ^ 2 * (2 * θs * (c / ρ)) := by gcongr
+        _ = 2 * (e * θs) * (c / ρ) * e := by ring
+        _ ≤ 2 * (e * θs) * (c / ρ) := mul_le_of_le_one_right (by positivity) he1
+    have h4 := pow_le_pow_left₀ (norm_nonneg _) hx 2
+    have h5 := pow_le_pow_left₀ (abs_nonneg _) hs 2
+    rw [sq_abs] at h5
+    refine (add_le_add h4 h5).trans ?_
+    have h6 : C₀ ^ 2 + c ^ 2 ≤ (C₀ + c) ^ 2 := by nlinarith [mul_nonneg hC₀.le hc]
+    calc (2 * (e * θs) * (C₀ / ρ)) ^ 2 + (2 * (e * θs) * (c / ρ)) ^ 2
+        = 4 * (C₀ ^ 2 + c ^ 2) * (e * θs) ^ 2 / ρ ^ 2 := by ring
+      _ ≤ 4 * (C₀ + c) ^ 2 * (e * θs) ^ 2 / ρ ^ 2 := by gcongr
+  · have hE : |2 * e * l + 2 * ‖G‖ ^ 2| ≤ (2 * C₀ + 2 * C₀ ^ 2) / ρ ^ 2 := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * e),
+        abs_of_nonneg (by positivity : 0 ≤ 2 * ‖G‖ ^ 2)]
+      calc 2 * e * |l| + 2 * ‖G‖ ^ 2 ≤ 2 * 1 * (C₀ / ρ ^ 2) + 2 * (C₀ / ρ) ^ 2 := by gcongr
+        _ = _ := by ring
+    have hτ : |2 * θ1 ^ 2 + 2 * θs * θ2| ≤ (2 * c ^ 2 + 2 * c) / ρ ^ 2 := by
+      refine (abs_add_le _ _).trans ?_
+      rw [abs_of_nonneg (by positivity : 0 ≤ 2 * θ1 ^ 2), abs_mul,
+        abs_of_nonneg (by positivity : 0 ≤ 2 * θs), ← sq_abs θ1]
+      calc 2 * |θ1| ^ 2 + 2 * θs * |θ2| ≤ 2 * (c / ρ) ^ 2 + 2 * 1 * (c / ρ ^ 2) := by gcongr
+        _ = _ := by ring
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg θs), abs_of_nonneg (sq_nonneg e)]
+    calc _ ≤ 1 * ((2 * C₀ + 2 * C₀ ^ 2) / ρ ^ 2) + 1 * ((2 * c ^ 2 + 2 * c) / ρ ^ 2) := by
+          gcongr
+          · exact pow_le_one₀ hθn hθ1
+          · exact pow_le_one₀ he0 he1
+      _ = _ := by ring
+
+/-- The Cauchy–Schwarz inequality in `W × ℝ`. -/
+private theorem abs_inner_add_mul_le {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+    (Y U : W) (y v : ℝ) {a r : ℝ} (ha : 0 ≤ a) (hr : 0 ≤ r) (hY : ‖Y‖ ^ 2 + y ^ 2 ≤ a ^ 2)
+    (hU : r ^ 2 = ‖U‖ ^ 2 + v ^ 2) : |⟪Y, U⟫_ℝ + y * v| ≤ a * r := by
+  refine abs_le_of_sq_le_sq ?_ (by positivity)
+  have h1 : |⟪Y, U⟫_ℝ + y * v| ≤ ‖Y‖ * ‖U‖ + |y| * |v| := by
+    refine (abs_add_le _ _).trans (add_le_add (abs_real_inner_le_norm _ _) ?_)
+    rw [abs_mul]
+  have h3 := pow_le_pow_left₀ (abs_nonneg _) h1 2
+  rw [sq_abs] at h3
+  refine h3.trans ?_
+  have h4 : (‖Y‖ * ‖U‖ + |y| * |v|) ^ 2 ≤ (‖Y‖ ^ 2 + |y| ^ 2) * (‖U‖ ^ 2 + |v| ^ 2) := by
+    nlinarith [sq_nonneg (‖Y‖ * |v| - |y| * ‖U‖)]
+  refine h4.trans ?_
+  rw [sq_abs, sq_abs, ← hU, mul_pow]
+  gcongr
+
+/-- The conditions at the maximum, combined: `X`, `Y`, `U` are the gradients of `|∇_N h|²`, `η²` and
+`h`, and `r²`, `P1`, `P2`, `LP` are the values of `|∇_N h|²`, of its two derivatives in time and of
+its Laplacian. -/
+private theorem combine_at_max {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W]
+    {X Y U : W} {e θs θ1 T A u u1 u2 P1 P2 LP LE r : ℝ}
+    (hx1 : θs ^ 2 • (e ^ 2 • X + r ^ 2 • Y) + A • (2 * u) • U = 0)
+    (hx2 : θs ^ 2 * (e ^ 2 * LP + 2 * ⟪Y, X⟫_ℝ + r ^ 2 * LE)
+      + A * (2 * u * -u2 + 2 * ‖U‖ ^ 2) ≤ 0)
+    (ht1 : e ^ 2 * (2 * θs * θ1 * r ^ 2 + θs ^ 2 * P1) + A * (2 * u * u1) = 0)
+    (ht2 : e ^ 2 * (T * r ^ 2 + 2 * (2 * θs * θ1) * P1 + θs ^ 2 * P2)
+      + A * (2 * u1 ^ 2 + 2 * u * u2) ≤ 0) (hr : r ^ 2 = ‖U‖ ^ 2 + u1 ^ 2) :
+    (e * θs) ^ 4 * (LP + P2) - 2 * r ^ 2 * (‖θs ^ 2 • Y‖ ^ 2 + (e ^ 2 * (2 * θs * θ1)) ^ 2)
+      - 4 * A * u * (⟪θs ^ 2 • Y, U⟫_ℝ + e ^ 2 * (2 * θs * θ1) * u1)
+      + (e * θs) ^ 2 * r ^ 2 * (θs ^ 2 * LE + e ^ 2 * T)
+      + 2 * A * (e * θs) ^ 2 * r ^ 2 ≤ 0 := by
+  have hX := congrArg (fun V ↦ ⟪θs ^ 2 • Y, V⟫_ℝ) hx1
+  simp only [inner_add_right, real_inner_smul_right, inner_zero_right] at hX
+  refine le_trans (le_of_eq ?_)
+    (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg (e * θs)) (add_nonpos hx2 ht2))
+  rw [← real_inner_self_eq_norm_sq (θs ^ 2 • Y)]
+  simp only [real_inner_smul_left, real_inner_smul_right] at hX ⊢
+  linear_combination (-2 : ℝ) * hX - 2 * (e ^ 2 * (2 * θs * θ1)) * ht1
+    + 2 * A * (e * θs) ^ 2 * hr
+
 /-- The inequality at an interior maximum of Bernstein's function, in real numbers. -/
 private theorem bernstein_ineq {ρ k r u B K D c A₀ DP G L Z : ℝ} (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)
     (hk : 0 < k) (hk1 : k ≤ 1) (hr : 0 ≤ r) (hu : |u| ≤ B) (hK : 0 ≤ K) (hD : 0 ≤ D)
@@ -260,8 +352,6 @@ private theorem energy_bochner {K : ℝ} (hK : 0 ≤ K)
 
 omit h
 
-set_option maxHeartbeats 800000 in
--- elaboration of the inner products on the tangent space is slow
 omit [IsRiemannianManifold I M] in
 /-- The computation at an interior maximum `(s, w)` of `(η θ)² |∇_N h|² + A h²`: the conditions in
 space, and the conditions `ht1`, `ht2` in time for the values `θs`, `θ1`, `θ2` of `θ`, `θ'`, `θ''`,
@@ -302,172 +392,52 @@ private theorem energy_at_max (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι �
     (η w * θs) ^ 2 * energy S F a s w + A₀ / ρ ^ 2 * ext S F a s w ^ 2
       ≤ (64 * (C₀ + c) ^ 2 + A₀) * (B / ρ) ^ 2 := by
   have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  set D := C₀ + c with hDdef
-  set c₂ := 2 * C₀ + 2 * C₀ ^ 2 + 2 * c ^ 2 + 2 * c with hc₂def
-  have hD : 0 ≤ D := by positivity
-  have hc₂ : 0 ≤ c₂ := by positivity
-  have : 0 < A₀ := lt_of_le_of_lt (by positivity) hA₀
-  set A := A₀ / ρ ^ 2 with hAdef
-  have : 0 < A := by positivity
-  set u1 := fun i ↦ S.lam i * a i with hu1def
-  set u2 := fun i ↦ S.lam i * u1 i with hu2def
-  set u3 := fun i ↦ S.lam i * u2 i with hu3def
-  set P1 : ℝ := 2 * ⟪mgradient I (ext S F a s) w, mgradient I (ext S F u1 s) w⟫_ℝ
-    + 2 * ext S F u1 s w * ext S F u2 s w with hP1def
-  set P2 : ℝ := 2 * ‖mgradient I (ext S F u1 s) w‖ ^ 2
-    + 2 * ⟪mgradient I (ext S F a s) w, mgradient I (ext S F u2 s) w⟫_ℝ
-    + 2 * ext S F u2 s w ^ 2 + 2 * ext S F u1 s w * ext S F u3 s w with hP2def
-  -- the derivatives in space at the maximum
-  set e2 : M → ℝ := fun y ↦ η y ^ 2 with he2def
-  set v2 : M → ℝ := fun y ↦ ext S F a s y ^ 2 with hv2def
-  set P : M → ℝ := energy S F a s with hPdef
-  have hu : ContMDiff I 𝓘(ℝ) ∞ (ext S F a s) := contMDiff_ext h F a s
-  have hPs : ContMDiff I 𝓘(ℝ) ∞ P := contMDiff_energy h F a s
-  have he2 : ContMDiff I 𝓘(ℝ) ∞ e2 := hη.contMDiff.pow 2
-  have hv2 : ContMDiff I 𝓘(ℝ) ∞ v2 := hu.pow 2
-  have heP : ContMDiff I 𝓘(ℝ) 2 (e2 * P) := (he2.mul hPs).of_le h2
-  have hf1 : ContMDiff I 𝓘(ℝ) 2 (θs ^ 2 • (e2 * P)) :=
-    heP.const_smul (θs ^ 2)
-  have hf2 : ContMDiff I 𝓘(ℝ) 2 (A • v2) := (hv2.of_le h2).const_smul A
-  have eQ : (fun y ↦ (η y * θs) ^ 2 * energy S F a s y + A * ext S F a s y ^ 2)
-      = θs ^ 2 • (e2 * P) + A • v2 := by
-    funext y
-    simp only [he2def, hv2def, hPdef, Pi.add_apply, Pi.smul_apply, Pi.mul_apply,
-      smul_eq_mul]
-    ring
-  rw [eQ] at hmaxM
-  have hx2 := laplaceBeltrami_nonpos_of_isLocalMax (I := I) (hf1.add hf2).contMDiffAt
-    BoundarylessManifold.isInteriorPoint hmaxM
-  rw [laplaceBeltrami_add I hf1 hf2, laplaceBeltrami_smul I _ heP,
-    laplaceBeltrami_smul I _ (hv2.of_le h2), laplaceBeltrami_mul I (he2.of_le h2) (hPs.of_le h2),
-    hv2def, BL.laplaceBeltrami_sq hu, laplaceBeltrami_ext h] at hx2
+  have hu : ContMDiff I 𝓘(ℝ) 2 (ext S F a s) := (contMDiff_ext h F a s).of_le h2
+  have hP : ContMDiff I 𝓘(ℝ) 2 (energy S F a s) := (contMDiff_energy h F a s).of_le h2
+  have hη2 : ContMDiff I 𝓘(ℝ) 2 η := hη.contMDiff.of_le h2
+  have hηη : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ η y ^ 2) := hη2.pow 2
+  have hv2 : ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ext S F a s y ^ 2) := hu.pow 2
+  have hf1 := (hηη.mul hP).const_smul (θs ^ 2)
+  have hf2 := hv2.const_smul (A₀ / ρ ^ 2)
   have hmd {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) : MDifferentiableAt I 𝓘(ℝ) f w :=
     (hf w).mdifferentiableAt two_ne_zero
-  have hgv : mgradient I v2 w = (2 * ext S F a s w) • mgradient I (ext S F a s) w := by
-    have e : v2 = ext S F a s * ext S F a s := funext fun y ↦ sq _
-    rw [e, mgradient_mul_apply (hmd (hu.of_le h2)) (hmd (hu.of_le h2)), two_mul, add_smul]
+  have hsq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) :
+      mgradient I (fun y ↦ f y ^ 2) w = (2 * f w) • mgradient I f w := by
+    rw [show (fun y ↦ f y ^ 2) = f * f from funext fun y ↦ sq _,
+      mgradient_mul_apply (hmd hf) (hmd hf), two_mul, add_smul]
+  have eQ : (fun y ↦ (η y * θs) ^ 2 * energy S F a s y + A₀ / ρ ^ 2 * ext S F a s y ^ 2)
+      = θs ^ 2 • ((fun y ↦ η y ^ 2) * energy S F a s)
+        + (A₀ / ρ ^ 2) • fun y ↦ ext S F a s y ^ 2 := by
+    funext y
+    simp only [Pi.add_apply, Pi.smul_apply, Pi.mul_apply, smul_eq_mul]
+    ring
+  rw [eQ] at hmaxM
+  have hPnn : 0 ≤ energy S F a s w := add_nonneg (sq_nonneg _) (sq_nonneg _)
+  have hr2 : √(energy S F a s w) ^ 2 = energy S F a s w := Real.sq_sqrt hPnn
+  have hr3 : √(energy S F a s w) ^ 2 = ‖mgradient I (ext S F a s) w‖ ^ 2
+      + ext S F (fun i ↦ S.lam i * a i) s w ^ 2 := hr2
+  -- the derivatives in space at the maximum
+  have hx2 := laplaceBeltrami_nonpos_of_isLocalMax (I := I) (hf1.add hf2).contMDiffAt
+    BoundarylessManifold.isInteriorPoint hmaxM
+  rw [laplaceBeltrami_add I hf1 hf2, laplaceBeltrami_smul I _ (hηη.mul hP),
+    laplaceBeltrami_smul I _ hv2, laplaceBeltrami_mul I hηη hP,
+    BL.laplaceBeltrami_sq (contMDiff_ext h F a s), laplaceBeltrami_ext h,
+    BL.laplaceBeltrami_sq hη.contMDiff, hsq hη2, ← hr2] at hx2
   have hx1 := mgradient_eq_zero_of_isLocalMax' (I := I) hmaxM
   rw [mgradient_add_apply (hmd hf1) (hmd hf2), mgradient_smul, mgradient_smul, Pi.smul_apply,
-    Pi.smul_apply, mgradient_mul_apply (hmd (he2.of_le h2)) (hmd (hPs.of_le h2)), hgv] at hx1
-  have he2val : e2 w = η w ^ 2 := rfl
-  set Y := mgradient I e2 w with hYdef
-  set X := mgradient I P w
-  set U := mgradient I (ext S F a s) w
-  -- bounds for the cut-off
-  have hηn : 0 ≤ η w := hη.nonneg w
-  have hη1 : η w ≤ 1 := hη.le_one w
-  set k := η w * θs with hkdef
-  have hk : 0 < k := lt_of_le_of_ne (mul_nonneg hηn hθn) (Ne.symm hk0)
-  have hk1 : k ≤ 1 := (mul_le_of_le_one_right hηn hθ1).trans hη1
-  have hgη : ‖mgradient I η w‖ ≤ C₀ / ρ := hη.norm_mgradient_le w
-  have hYeq : Y = (2 * η w) • mgradient I η w := by
-    have e : e2 = η * η := funext fun y ↦ sq _
-    have hηd := hmd (hη.contMDiff.of_le h2)
-    rw [hYdef, e, mgradient_mul_apply hηd hηd, two_mul, add_smul]
-  have hζx : ‖θs ^ 2 • Y‖ ≤ 2 * k * (C₀ / ρ) := by
-    rw [hYeq, norm_smul, norm_smul, Real.norm_of_nonneg (sq_nonneg _),
-      Real.norm_of_nonneg (by positivity)]
-    calc θs ^ 2 * (2 * η w * ‖mgradient I η w‖) ≤ θs ^ 2 * (2 * η w * (C₀ / ρ)) := by gcongr
-      _ = 2 * k * (C₀ / ρ) * θs := by rw [hkdef]; ring
-      _ ≤ 2 * k * (C₀ / ρ) := mul_le_of_le_one_right (by positivity) hθ1
-  have hζs : |η w ^ 2 * (2 * θs * θ1)| ≤ 2 * k * (c / ρ) := by
-    rw [abs_mul, abs_of_nonneg (sq_nonneg _), abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * θs)]
-    calc η w ^ 2 * (2 * θs * |θ1|) ≤ η w ^ 2 * (2 * θs * (c / ρ)) := by gcongr
-      _ = 2 * k * (c / ρ) * η w := by rw [hkdef]; ring
-      _ ≤ 2 * k * (c / ρ) := mul_le_of_le_one_right (by positivity) hη1
-  have hGle : ‖θs ^ 2 • Y‖ ^ 2 + (η w ^ 2 * (2 * θs * θ1)) ^ 2
-      ≤ 4 * D ^ 2 * k ^ 2 / ρ ^ 2 := by
-    have h4 := pow_le_pow_left₀ (norm_nonneg _) hζx 2
-    have h5 := pow_le_pow_left₀ (abs_nonneg _) hζs 2
-    rw [sq_abs] at h5
-    refine (add_le_add h4 h5).trans ?_
-    have h6 : C₀ ^ 2 + c ^ 2 ≤ D ^ 2 := by
-      rw [hDdef]; nlinarith [mul_nonneg hC₀.le hc]
-    calc (2 * k * (C₀ / ρ)) ^ 2 + (2 * k * (c / ρ)) ^ 2
-        = 4 * (C₀ ^ 2 + c ^ 2) * k ^ 2 / ρ ^ 2 := by ring
-      _ ≤ 4 * D ^ 2 * k ^ 2 / ρ ^ 2 := by gcongr
-  have hE : |laplaceBeltrami I e2 w| ≤ (2 * C₀ + 2 * C₀ ^ 2) / ρ ^ 2 := by
-    rw [he2def, BL.laplaceBeltrami_sq hη.contMDiff]
-    have h1 := hη.abs_laplaceBeltrami_le w
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ 2 * η w),
-      abs_of_nonneg (by positivity : 0 ≤ 2 * ‖mgradient I η w‖ ^ 2)]
-    calc 2 * η w * |laplaceBeltrami I η w| + 2 * ‖mgradient I η w‖ ^ 2
-        ≤ 2 * 1 * (C₀ / ρ ^ 2) + 2 * (C₀ / ρ) ^ 2 := by gcongr
-      _ = _ := by ring
-  have hτ'' : |2 * θ1 ^ 2 + 2 * θs * θ2| ≤ (2 * c ^ 2 + 2 * c) / ρ ^ 2 := by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_of_nonneg (by positivity : 0 ≤ 2 * θ1 ^ 2), abs_mul,
-      abs_of_nonneg (by positivity : 0 ≤ 2 * θs), ← sq_abs (θ1)]
-    calc 2 * |θ1| ^ 2 + 2 * θs * |θ2| ≤ 2 * (c / ρ) ^ 2 + 2 * 1 * (c / ρ ^ 2) := by gcongr
-      _ = _ := by ring
-  have hL : |θs ^ 2 * laplaceBeltrami I e2 w + η w ^ 2 * (2 * θ1 ^ 2 + 2 * θs * θ2)|
-      ≤ c₂ / ρ ^ 2 := by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg (sq_nonneg (θs)), abs_of_nonneg (sq_nonneg (η w))]
-    calc _ ≤ 1 * ((2 * C₀ + 2 * C₀ ^ 2) / ρ ^ 2) + 1 * ((2 * c ^ 2 + 2 * c) / ρ ^ 2) := by
-          gcongr
-          · exact pow_le_one₀ hθn hθ1
-          · exact pow_le_one₀ hηn hη1
-      _ = c₂ / ρ ^ 2 := by rw [hc₂def]; ring
-  -- the pairing with `∇_N h`
-  set r := Real.sqrt (P w) with hrdef
-  have hPnn : 0 ≤ P w := add_nonneg (sq_nonneg _) (sq_nonneg _)
-  have hr2 : r ^ 2 = P w := Real.sq_sqrt hPnn
-  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
-  clear_value r
-  have hPw : P w = ‖U‖ ^ 2 + ext S F u1 s w ^ 2 := rfl
-  have hZ : |⟪θs ^ 2 • Y, U⟫_ℝ + η w ^ 2 * (2 * θs * θ1) * ext S F u1 s w|
-      ≤ 2 * D * k * r / ρ := by
-    refine abs_le_of_sq_le_sq ?_ (by positivity)
-    have h1 : |⟪θs ^ 2 • Y, U⟫_ℝ + η w ^ 2 * (2 * θs * θ1) * ext S F u1 s w|
-        ≤ ‖θs ^ 2 • Y‖ * ‖U‖ + |η w ^ 2 * (2 * θs * θ1)| * |ext S F u1 s w| := by
-      refine (abs_add_le _ _).trans (add_le_add (abs_real_inner_le_norm _ _) ?_)
-      rw [abs_mul]
-    have h3 := pow_le_pow_left₀ (abs_nonneg _) h1 2
-    rw [sq_abs] at h3
-    refine h3.trans ?_
-    have h4 : ∀ x y p q : ℝ, (x * p + y * q) ^ 2 ≤ (x ^ 2 + y ^ 2) * (p ^ 2 + q ^ 2) :=
-      fun x y p q ↦ by nlinarith [sq_nonneg (x * q - y * p)]
-    refine (h4 _ _ _ _).trans ?_
-    rw [sq_abs, sq_abs, ← hPw, ← hr2]
-    calc (‖θs ^ 2 • Y‖ ^ 2 + (η w ^ 2 * (2 * θs * θ1)) ^ 2) * r ^ 2
-        ≤ (4 * D ^ 2 * k ^ 2 / ρ ^ 2) * r ^ 2 := by gcongr
-      _ = (2 * D * k * r / ρ) ^ 2 := by ring
-  -- the equations at the maximum
-  have hX : η w ^ 2 * θs ^ 2 * ⟪θs ^ 2 • Y, X⟫_ℝ =
-      -(r ^ 2 * ‖θs ^ 2 • Y‖ ^ 2) - 2 * A * ext S F a s w * ⟪θs ^ 2 • Y, U⟫_ℝ := by
-    have h1 := congrArg (fun V ↦ ⟪θs ^ 2 • Y, V⟫_ℝ) hx1
-    simp only [inner_add_right, real_inner_smul_right, inner_zero_right, he2val] at h1
-    rw [← real_inner_self_eq_norm_sq, hr2]
-    simp only [real_inner_smul_left, real_inner_smul_right] at h1 ⊢
-    linear_combination h1
-  have hT : k ^ 2 * P1 * (η w ^ 2 * (2 * θs * θ1)) =
-      -(r ^ 2 * (η w ^ 2 * (2 * θs * θ1)) ^ 2)
-      - 2 * A * ext S F a s w * ext S F u1 s w * (η w ^ 2 * (2 * θs * θ1)) := by
-    simp only [← hr2] at ht1
-    rw [hkdef]
-    linear_combination (η w ^ 2 * (2 * θs * θ1)) * ht1
+    Pi.smul_apply, mgradient_mul_apply (hmd hηη) (hmd hP), hsq hu, hsq hη2, ← hr2] at hx1
+  rw [← hr2] at ht1 ht2
+  obtain ⟨hG, hL⟩ := cutoff_bounds hC₀ hc hρ (hη.nonneg w) (hη.le_one w) hθn hθ1 hθ'le hθ''le
+    (hη.norm_mgradient_le w) (hη.abs_laplaceBeltrami_le w)
+  have hk : 0 < η w * θs := lt_of_le_of_ne (mul_nonneg (hη.nonneg w) hθn) (Ne.symm hk0)
+  have hk1 : η w * θs ≤ 1 := (mul_le_of_le_one_right (hη.nonneg w) hθ1).trans (hη.le_one w)
+  have hZ := abs_inner_add_mul_le _ (mgradient I (ext S F a s) w) _
+    (ext S F (fun i ↦ S.lam i * a i) s w) (a := 2 * (C₀ + c) * (η w * θs) / ρ) (by positivity)
+    (Real.sqrt_nonneg _) (hG.trans_eq (by ring)) hr3
   have hboch := energy_bochner h F a hK hbochner s w
-  rw [← hu1def, ← hu2def, ← hu3def, ← hP2def, ← hPdef, ← hr2] at hboch
-  have hsum : k ^ 4 * (laplaceBeltrami I P w + P2)
-      - 2 * r ^ 2 * (‖θs ^ 2 • Y‖ ^ 2 + (η w ^ 2 * (2 * θs * θ1)) ^ 2)
-      - 4 * (A₀ / ρ ^ 2) * ext S F a s w
-        * (⟪θs ^ 2 • Y, U⟫_ℝ + η w ^ 2 * (2 * θs * θ1) * ext S F u1 s w)
-      + k ^ 2 * r ^ 2 * (θs ^ 2 * laplaceBeltrami I e2 w
-        + η w ^ 2 * (2 * θ1 ^ 2 + 2 * θs * θ2))
-      + 2 * (A₀ / ρ ^ 2) * k ^ 2 * r ^ 2 ≤ 0 := by
-    have h1 := mul_nonpos_of_nonneg_of_nonpos (sq_nonneg k) (add_nonpos hx2 ht2)
-    refine le_trans (le_of_eq ?_) h1
-    rw [← hr2, he2val]
-    have hr3 : r ^ 2 = ‖U‖ ^ 2 + ext S F u1 s w ^ 2 := hr2.trans hPw
-    rw [← hAdef]
-    simp only [real_inner_smul_left] at hX ⊢
-    rw [hkdef] at hT ⊢
-    linear_combination (-2 : ℝ) * hX - 2 * hT + 2 * A * (η w * θs) ^ 2 * hr3
-  rw [← hr2]
-  exact bernstein_ineq (u := ext S F a s w) hρ hρ1 hk hk1 hr0 huB hK hD hc₂ hA₀ hboch hGle hL hZ
-    hsum
+  rw [← hr2] at hboch ⊢
+  exact bernstein_ineq hρ hρ1 hk hk1 (Real.sqrt_nonneg _) huB hK (by positivity) (by positivity)
+    hA₀ hboch hG hL (hZ.trans_eq (by ring)) (combine_at_max hx1 hx2 ht1 ht2 hr3)
 
 /-- **The gradient estimate (3.3)** for the harmonic extension, on the cylinder of centre `(z, t)`
 and radius `ρ`: `|∇_N h(z, t)| ≤ C ((1 + ρ) / ρ) sup |h|`. The constant depends only on `M`. -/

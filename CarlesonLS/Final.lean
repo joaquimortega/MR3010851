@@ -89,7 +89,7 @@ theorem spectralSpace_eq {S : BL.SpectralSystem M (riemannianVolume I M)} (h : S
 omit [CompactSpace M] [IsRiemannianManifold I M] [Nonempty M] [MeasurableSpace M] [BorelSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The norm of the gradient in coordinates. -/
-theorem gradNorm_eq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
+theorem gradNorm_eq (f : M → ℝ) (x : M) :
     gradNorm I f x = ‖mgradient I f x‖ := by
   set e := (finBasis ℝ E).euclideanEquivL with he
   set y := e (extChartAt I x x)
@@ -117,6 +117,12 @@ theorem gradNorm_eq {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) ∞ f) (x : M) :
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 namespace Final
+
+omit [IsRiemannianManifold I M] [Nonempty M] in
+variable (I M) in
+/-- The Riemannian volume, in the coordinates of the paper, exists and is unique. -/
+theorem existsUnique_isVolume : ∃! ν : Measure M, BL.IsVolume I ν :=
+  ⟨riemannianVolume I M, BL.isVolume_iff.2 rfl, fun _ h ↦ BL.isVolume_iff.1 h⟩
 
 /-- **Theorem 1.1 (= Theorem 5.6).** The sequence of sets `A` is Logvinenko–Sereda if and only if it
 is relatively dense: there is `r > 0` with
@@ -183,7 +189,7 @@ theorem proposition34 (hm : 1 ≤ finrank ℝ E) (hV : BL.IsVolume I V) :
   obtain ⟨C, hC, hb⟩ := CLS.proposition34 h hm
   refine ⟨C, hC, fun L hL f hf z ↦ ?_⟩
   rw [hE L hL] at hf ⊢
-  rw [gradNorm_eq (h.contMDiff_of_mem hf)]
+  rw [gradNorm_eq]
   exact hb _ (Real.one_le_sqrt.2 hL) f hf z
 
 variable (I M) in
@@ -195,7 +201,7 @@ theorem corollary33 : ∃ C : ℝ, 0 < C ∧ ∀ (u : M → ℝ) (l : ℝ), Cont
   obtain ⟨S, h⟩ := BL.exists_isLaplace I M
   obtain ⟨C, hC, hb⟩ := CLS.corollary33 h
   refine ⟨C, hC, fun u l hu hl heig B hB x ↦ ?_⟩
-  rw [gradNorm_eq hu]
+  rw [gradNorm_eq]
   exact hb u l hu hl (fun y ↦ (BL.laplacian_eq hu y) ▸ heig y) B hB x
 
 variable (I M) in
@@ -209,7 +215,7 @@ theorem bernstein_sup (hm : 1 ≤ finrank ℝ E) :
   obtain ⟨C, hC, hb⟩ := exists_bernstein_sup h hm
   refine ⟨C, hC, fun L hL f hf B hB x ↦ ?_⟩
   rw [hE L hL] at hf
-  rw [gradNorm_eq (h.contMDiff_of_mem hf)]
+  rw [gradNorm_eq]
   exact hb _ (Real.one_le_sqrt.2 hL) f hf B hB x
 
 /-- **Proposition 5.7.** Functions of `E_L` concentrated in the ball `B(ξ, R₀/√L)`. -/
@@ -239,6 +245,7 @@ theorem tendsto_finrank (hm : 1 ≤ finrank ℝ E) (hV : BL.IsVolume I V) :
   filter_upwards [eventually_ge_atTop 0] with L hL
   rw [spectralSpace_eq h hL]
 
+omit [Nonempty M] in
 /-- The zeros of a function of `E_L`, `f ≠ 0`, are a null set. The paper does not state it, but it
 is necessary for Theorem 1.1 when `L` is bounded. -/
 theorem measure_zeros (hV : BL.IsVolume I V) {L : ℝ} (hL : 0 ≤ L) {f : M → ℝ}

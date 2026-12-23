@@ -3,6 +3,7 @@
  "challenge": "CLSChallenge",
  "solution": "CLSSolution",
  "theorems": [
+  "CLS.Final.existsUnique_isVolume",
   "CLS.Final.theorem11",
   "CLS.Final.theorem12",
   "CLS.Final.theorem42",
