@@ -60,7 +60,10 @@ Not proved: the inequality of Donnelly and Fefferman (Section 1), Hörmander's e
 
 ## Checks
 
-@CHECKS@
+- `lake build CarlesonLS`: no errors, no warnings (Mathlib standard linter set), and `#lint` finds nothing.
+- Axioms of all the 1496 constants of the project: `propext`, `Classical.choice`, `Quot.sound`.
+- `lake comparator` accepts the 12 theorems of `CarlesonLS/Final.lean` against `CLSChallenge.lean`, which depends only on Mathlib. The log is [`comparator/last_run.log`](comparator/last_run.log), the instructions are in [`comparator/README.md`](comparator/README.md).
+- `blueprint/QUALITY_PASS.md` has the details, and a list of general lemmas that could go to a library.
 
 ## Building
 

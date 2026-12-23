@@ -1,0 +1,281 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Carleson measures and Logvinenko–Sereda sets on compact manifolds (Ortega-Cerdà, Pridhnani 2013)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Ortega-Cerdà, B. Pridhnani, "Carleson measures
+    and Logvinenko–Sereda sets on compact manifolds", Forum Math. 25 (2013), 151–172 (MR3010851).
+
+    Proved here, for a compact connected Riemannian manifold without boundary: all the numbered results of
+    the paper, except the classical Theorems 5.1 and 5.2 that it quotes, that is, the geometric characterizations of the L²-Carleson measures and of the
+    Logvinenko–Sereda sets for the spaces E_L of eigenfunctions of the Laplacian, the
+    Plancherel–Pólya theorem, the Bernstein inequalities and the intermediate results. The estimates that the
+    paper quotes and uses are proved too, in the form that is needed: there is no literature hypothesis. The inequality
+    that the paper leaves as a conjecture after (3.4) is also proved.
+
+    Not proved here, because the paper only mentions them: the inequality of Donnelly and Fefferman, Hörmander's
+    error terms O(L^((m-1)/2)) and the bound of the kernel off the diagonal, and the classical Theorems 5.1 and 5.2.
+    Also not proved, because it is not needed: the theorem of Schoen and Yau for general manifolds, and
+    Remark 5.10 for a general limit metric (only its weak form and the Euclidean case are proved).
+
+    Techniques. As in the paper, a function of E_L is extended to a harmonic function on M × ℝ. The gradient
+    estimate of Schoen and Yau is proved for these extensions by the method of Bernstein (Bochner's formula and the maximum
+    principle), and gives the submean value inequality. The sufficiency for Logvinenko–Sereda sets is a blow-up argument: the
+    rescaled extensions converge to a harmonic function in the Euclidean space, whose zeros are a null set.
+    For bounded L this argument fails (a gap of the paper), and we prove a strong unique continuation theorem
+    with the frequency function of Almgren, Garofalo and Lin. The estimates of the reproducing kernels come from the
+    formalization of another paper of the same authors (CarlesonLS/BL, see VENDORED.md).
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the
+    corrections, gaps, clarifications and simplifications; a corrected version of the paper is
+    fixed/carleson_ls_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Carleson measures and Logvinenko–Sereda sets on compact manifolds"
+    authors: ["Joaquim Ortega-Cerdà", "Bharti Pridhnani"]
+    id: "doi:10.1515/form.2011.110"
+    type: "article"
+    location: "all the numbered results"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Riemannian volume, distance, Laplacian, divergence theorem, smooth
+      eigenbasis, Bochner's formula, maximum principle.
+  - id: "https://github.com/joaquimortega/MR2956935"
+    relationship: "builds-on"
+    note: >-
+      Private repository. The files in CarlesonLS/BL are copied from it: localized kernels, the local Weyl law, volumes of balls,
+      the Plancherel–Pólya families and the comparison with coordinates (VENDORED.md).
+
+classification:
+  arxiv: ["math.CA", "math.DG", "math.AP"]
+  msc2020: ["58C35", "58C40", "42B35", "35P20", "35B60"]
+
+status:
+  scope: >-
+    Proved: all the numbered results except the quoted Theorems 5.1 and 5.2, with Remark 5.5 and the example after it corrected. Not proved: results that the
+    paper only mentions (Donnelly–Fefferman, Hörmander's error terms, Theorems 5.1 and 5.2).
+    About 19200 lines in CarlesonLS/ (45 files); no sorry, axiom or native_decide; no linter
+    warning with the Mathlib standard set; 12 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "CLS.Final.existsUnique_isVolume"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.theorem11"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.theorem12"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.theorem42"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.lemma44"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.theorem46"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.proposition34"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.corollary33"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.bernstein_sup"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.proposition57"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.tendsto_finrank"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.Final.measure_zeros"
+      file: "CarlesonLS/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "CLS.proposition31"
+      file: "CarlesonLS/Extension.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.lemma35"
+      file: "CarlesonLS/SubMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.remark43"
+      file: "CarlesonLS/Carleson.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.remark47"
+      file: "CarlesonLS/Carleson.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.exists_abs_rieszKernel_le"
+      file: "CarlesonLS/Necessity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.proposition58"
+      file: "CarlesonLS/Necessity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.lemma59"
+      file: "CarlesonLS/HarmonicLimit.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.eventually_eq_zero_of_isFlatAt"
+      file: "CarlesonLS/UniqueContinuation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.exists_local_estimate"
+      file: "CarlesonLS/BlowUp.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.proposition511"
+      file: "CarlesonLS/Sufficiency.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.kernel_diag_asymptotic"
+      file: "CarlesonLS/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.remark55"
+      file: "CarlesonLS/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.isRelativelyDense_compl_balls"
+      file: "CarlesonLS/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.remark512_integral"
+      file: "CarlesonLS/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "CLS.remark512_not_isRelativelyDense"
+      file: "CarlesonLS/Remarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging,
+        the corrected paper. Independent referee agents for the scaffold (rv1, rv2), the paper (rv0) and
+        the final statements (rv3). Each agent worked in its own git worktree with a memory-capped build
+        wrapper; a script checked at every merge that no frozen statement changed.
+      cost:
+        wall_time: "about 2.5 hours"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    L ≥ 1 is a real parameter. E_L is defined without choosing a basis. The functions are real valued (Remarks.lean
+    has the inequalities for complex values). The dimension is at least 1 instead of 2. The measures are not
+    assumed to be finite. The decay of the Riesz kernels, (5.1), is proved with a smaller exponent, and the asymptotics of Section 2 with
+    the error o(L^(m/2)), which is what the paper needs. Remark 5.5 has the extra hypothesis that the
+    measure of A_L is bounded below for small L, and the example after it that s ≤ diam(M). The proof of Proposition 5.11 for bounded L is new. NOTEBOOK.md
+    has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv0–rv3)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before implementation; the paper
+    was audited separately. The definitions in coordinates of the final statements
+    are proved to agree with those of Tau Ceti (BL/Manifold/Bridge.lean, Bridge.lean). The main statements are checked by lake
+    comparator against the self-contained CLSChallenge.lean.
+
+alignment:
+  namespace: "CLS"
+  note: "Definitions: CarlesonLS/Defs.lean, BL/Defs.lean and BL/Coordinates.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
