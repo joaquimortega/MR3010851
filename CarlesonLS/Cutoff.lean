@@ -343,20 +343,16 @@ private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀
   set η := BL.chartLift I p y fun v ↦ χ (s • v) with hη
   have hηs : ContMDiff I 𝓘(ℝ) ∞ η :=
     BL.contMDiff_chartLift htarget hh0 (hχ.contDiff.comp (contDiff_id.const_smul s))
-  have hηv : ∀ w, η w = 0 ∨ ∃ v, η w = χ v := fun w ↦ by
+  have hη01 : ∀ w, 0 ≤ η w ∧ η w ≤ 1 := fun w ↦ by
     by_cases hw : w ∈ ψ.source
-    · exact Or.inr ⟨s • (ψ w - y), Set.indicator_of_mem hw _⟩
-    · exact Or.inl (Set.indicator_of_notMem hw _)
+    · rw [show η w = χ (s • (ψ w - y)) from Set.indicator_of_mem hw _]
+      exact ⟨hχ.nonneg _, hχ.le_one _⟩
+    · rw [show η w = 0 from Set.indicator_of_notMem hw _]
+      exact ⟨le_rfl, zero_le_one⟩
   have hder := bounds_chartLift_dilation (I := I) (p := p) (y := y) hχ.contDiff hC₁ hK0 hs0.le
     hc₁0 hc₂0 hc₁ hc₂ hchart (hyρ.trans hsub₂) htarget hh0
-  refine ⟨η, ⟨hηs, fun w ↦ ?_, fun w ↦ ?_, fun w hw ↦ ?_, fun w hw ↦ ?_, fun w ↦ ?_,
-    fun w ↦ ?_⟩⟩
-  · obtain h0 | ⟨v, hv⟩ := hηv w
-    · exact h0.ge
-    · exact hv ▸ hχ.nonneg v
-  · obtain h0 | ⟨v, hv⟩ := hηv w
-    · exact h0.le.trans zero_le_one
-    · exact hv ▸ hχ.le_one v
+  refine ⟨η, ⟨hηs, fun w ↦ (hη01 w).1, fun w ↦ (hη01 w).2, fun w hw ↦ ?_, fun w hw ↦ ?_,
+    fun w ↦ ?_, fun w ↦ ?_⟩⟩
   · have hzw : dist z w < δ / 2 := by
       have : κ * r ≤ δ / 4 := (mul_le_of_le_one_right hκ.le hr1).trans (min_le_left _ _)
       linarith

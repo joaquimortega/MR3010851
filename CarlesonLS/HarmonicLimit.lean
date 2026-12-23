@@ -80,7 +80,7 @@ private lemma contDiff_one_fderiv_apply {φ : EuclideanSpace ℝ ι → ℝ} (h�
 
 /-- The product of a function continuous on an open set `Ω` with a continuous function supported
 in a compact subset of `Ω` is integrable. -/
-private lemma integrable_mul_of_tsupport_subset {X : Type*} [TopologicalSpace X] [T2Space X]
+private lemma integrable_mul_of_tsupport_subset {X : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] {μ : Measure X} [IsFiniteMeasureOnCompacts μ]
     {Ω K : Set X} (hΩ : IsOpen Ω) (hK : IsCompact K) (hKΩ : K ⊆ Ω) {a b : X → ℝ}
     (ha : ContinuousOn a Ω) (hb : Continuous b) (hbK : tsupport b ⊆ K) :
