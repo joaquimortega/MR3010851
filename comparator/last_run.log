@@ -1,0 +1,23 @@
+Resolving dependencies
+Building CLSChallenge
+⚠ [18399/18401] Replayed CLSChallenge
+warning: CLSChallenge.lean:221:8: declaration uses `sorry`
+warning: CLSChallenge.lean:227:8: declaration uses `sorry`
+warning: CLSChallenge.lean:234:8: declaration uses `sorry`
+warning: CLSChallenge.lean:240:8: declaration uses `sorry`
+warning: CLSChallenge.lean:245:8: declaration uses `sorry`
+warning: CLSChallenge.lean:250:8: declaration uses `sorry`
+warning: CLSChallenge.lean:255:8: declaration uses `sorry`
+warning: CLSChallenge.lean:263:8: declaration uses `sorry`
+warning: CLSChallenge.lean:270:8: declaration uses `sorry`
+warning: CLSChallenge.lean:276:8: declaration uses `sorry`
+warning: CLSChallenge.lean:286:8: declaration uses `sorry`
+warning: CLSChallenge.lean:294:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, CLS.Final.existsUnique_isVolume, CLS.Final.theorem11, CLS.Final.theorem12, CLS.Final.theorem42, CLS.Final.lemma44, CLS.Final.theorem46, CLS.Final.proposition34, CLS.Final.corollary33, CLS.Final.bernstein_sup, CLS.Final.proposition57, CLS.Final.tendsto_finrank, CLS.Final.measure_zeros, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from CLSChallenge
+Building CLSSolution
+Build completed successfully (22724 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, CLS.Final.existsUnique_isVolume, CLS.Final.theorem11, CLS.Final.theorem12, CLS.Final.theorem42, CLS.Final.lemma44, CLS.Final.theorem46, CLS.Final.proposition34, CLS.Final.corollary33, CLS.Final.bernstein_sup, CLS.Final.proposition57, CLS.Final.tendsto_finrank, CLS.Final.measure_zeros, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from CLSSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
