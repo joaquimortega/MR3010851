@@ -36,6 +36,12 @@ def IsCarleson (V : Measure M) (E : ℝ → Submodule ℝ (M → ℝ)) (μ : ℝ
   ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ E L,
     ∫⁻ x, ENNReal.ofReal (f x ^ 2) ∂μ L ≤ ENNReal.ofReal (C * ∫ x, f x ^ 2 ∂V)
 
+/-- The geometric condition (4.1), with balls of radius `c / √L`:
+`μ_L(B(ξ, c/√L)) ≤ C / k_L`. -/
+def BallCondition (E : ℝ → Submodule ℝ (M → ℝ)) (μ : ℝ → Measure M) (c : ℝ) : Prop :=
+  ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ ξ : M,
+    μ L (Metric.ball ξ (c / √L)) ≤ ENNReal.ofReal (C / finrank ℝ (E L))
+
 /-- **Definition 5.3.** The sequence of sets `A` is Logvinenko–Sereda (L–S):
 `∫_M |f|² dV ≤ C ∫_{A_L} |f|² dV` for all `L ≥ 1` and `f ∈ E_L`. -/
 def IsLogvinenkoSereda (V : Measure M) (E : ℝ → Submodule ℝ (M → ℝ)) (A : ℝ → Set M) : Prop :=

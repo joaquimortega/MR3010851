@@ -33,13 +33,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [Nonempty M] [MeasurableSpace M] [BorelSpace M]
   {S : BL.SpectralSystem M (riemannianVolume I M)}
 
-/-- The geometric condition (4.1), with balls of radius `c / √L`:
-`μ_L(B(ξ, c/√L)) ≤ C / k_L`. -/
-def BallCondition {M : Type*} [MetricSpace M] [MeasurableSpace M] (E : ℝ → Submodule ℝ (M → ℝ))
-    (μ : ℝ → Measure M) (c : ℝ) : Prop :=
-  ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ ξ : M,
-    μ L (Metric.ball ξ (c / √L)) ≤ ENNReal.ofReal (C / finrank ℝ (E L))
-
 /-- **Lemma 4.4.** In (4.1) the radius `1/√L` can be replaced by `c/√L`, `0 < c < 1`. -/
 theorem lemma44 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) (μ : ℝ → Measure M) {c : ℝ}
     (hc : 0 < c) (hc1 : c < 1) :
