@@ -1,0 +1,30 @@
+{
+  "challenge_module": "CLSChallenge",
+  "solution_module": "CarlesonLS.Final",
+  "theorem_names": [
+    "CLS.Final.theorem11",
+    "CLS.Final.theorem12",
+    "CLS.Final.theorem42",
+    "CLS.Final.lemma44",
+    "CLS.Final.theorem46",
+    "CLS.Final.proposition34",
+    "CLS.Final.corollary33",
+    "CLS.Final.bernstein_sup",
+    "CLS.Final.proposition57",
+    "CLS.Final.tendsto_finrank",
+    "CLS.Final.measure_zeros",
+    "CLS.remark55",
+    "CLS.theorem56_on",
+    "CLS.isRelativelyDense_compl_balls",
+    "CLS.remark512_integral",
+    "CLS.remark512_not_isRelativelyDense",
+    "CLS.lemma59",
+    "CLS.proposition31",
+    "CLS.lemma35"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}
