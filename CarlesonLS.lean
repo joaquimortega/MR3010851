@@ -25,6 +25,7 @@ public import CarlesonLS.BL.Manifold.Volume
 public import CarlesonLS.BL.Manifold.Weyl
 public import CarlesonLS.BL.Multiplier
 public import CarlesonLS.BlowUp
+public import CarlesonLS.Bridge
 public import CarlesonLS.BL.PlancherelPolya
 public import CarlesonLS.BL.Summation
 public import CarlesonLS.BL.System

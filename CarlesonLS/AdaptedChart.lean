@@ -162,7 +162,7 @@ private theorem contDiffOn_chartCoeff (p : M) (a c : Fin (finrank ℝ E)) :
     fun y _ ↦ chartCoeff_apply I p y a c
 
 /-- The volume of the image of a set under the chart composed with linear coordinates. -/
-private theorem riemannianVolume_image_chart [IsRiemannianManifold I M] (p : M)
+private theorem riemannianVolume_image_chart (p : M)
     (L : EuclideanSpace ℝ (Fin (finrank ℝ E)) ≃L[ℝ] E) (B : Basis (Fin (finrank ℝ E)) ℝ E)
     (hLe : ∀ i, L (EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ i) = B i)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))} (hsm : MeasurableSet s)

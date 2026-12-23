@@ -5,9 +5,8 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CarlesonLS.BL.Manifold.Bridge
+public import CarlesonLS.Bridge
 public import CarlesonLS.Remarks
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Coordinates
 
 /-!
 # The main theorems, with the definitions of the paper in coordinates
@@ -21,8 +20,8 @@ are defined in `CarlesonLS.Defs`. `M` is a compact Riemannian manifold without b
 
 @[expose] public section
 
-open MeasureTheory Module Filter Bundle TauCeti TauCeti.Manifold Riemannian.Tensor
-open scoped ContDiff ENNReal Topology Manifold InnerProductSpace Gradient
+open MeasureTheory Module Filter Bundle
+open scoped ContDiff ENNReal Topology Manifold
 
 namespace CLS
 
@@ -67,62 +66,13 @@ private theorem plancherelPolya_congr (h : ∀ L : ℝ, 1 ≤ L → F L = F' L)
 
 end Congruence
 
-omit [IsRiemannianManifold I M] [Nonempty M] in
-/-- The space `E_L` in coordinates is the space of the spectral system. -/
-theorem spectralSpace_eq {S : BL.SpectralSystem M (riemannianVolume I M)} (h : S.IsLaplace I)
-    {L : ℝ} (hL : 0 ≤ L) : spectralSpace I M L = S.E (√L) := by
-  have hsq : √L ^ 2 = L := Real.sq_sqrt hL
-  apply le_antisymm
-  · refine Submodule.span_le.2 ?_
-    rintro u ⟨hu, l, hl0, hlL, heig⟩
-    rw [h.E_eq]
-    refine Submodule.subset_span ⟨hu, √l, Real.sqrt_nonneg _, Real.sqrt_le_sqrt hlL, fun x ↦ ?_⟩
-    rw [Real.sq_sqrt hl0, ← BL.laplacian_eq hu]
-    exact heig x
-  · refine Submodule.span_le.2 ?_
-    rintro _ ⟨i, hi, rfl⟩
-    refine Submodule.subset_span ⟨h.contMDiff i, S.lam i ^ 2, sq_nonneg _,
-      (pow_le_pow_left₀ (S.lam_nonneg i) hi 2).trans_eq hsq, fun x ↦ ?_⟩
-    rw [BL.laplacian_eq (h.contMDiff i)]
-    exact h.laplaceBeltrami_eq i x
-
-omit [CompactSpace M] [IsRiemannianManifold I M] [Nonempty M] [MeasurableSpace M] [BorelSpace M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- The norm of the gradient in coordinates. -/
-theorem gradNorm_eq (f : M → ℝ) (x : M) :
-    gradNorm I f x = ‖mgradient I f x‖ := by
-  set e := (finBasis ℝ E).euclideanEquivL with he
-  set y := e (extChartAt I x x)
-  have hsy : e.symm y = extChartAt I x x := e.symm_apply_apply _
-  have htgt : e.symm y ∈ (extChartAt I x).target := hsy ▸ mem_extChartAt_target x
-  have hx : chartInvMap (I := I) x y = x := by
-    rw [chartInvMap_apply, ← he, hsy, extChartAt_to_inv]
-  have hgrad : ∀ i, ∇ (fun z ↦ f (chartInvMap (I := I) x z)) y i =
-      fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) (finBasis ℝ E i) := by
-    intro i
-    have h1 : ∇ (fun z ↦ f (chartInvMap (I := I) x z)) y i =
-        ⟪∇ ((f ∘ (extChartAt I x).symm) ∘ e.symm) y, EuclideanSpace.single i (1 : ℝ)⟫_ℝ := by
-      rw [EuclideanSpace.inner_single_right, one_mul, conj_trivial]
-      simp only [chartInvMap_apply, Function.comp_def, he]
-    rw [h1, gradient, InnerProductSpace.toDual_symm_apply,
-      Module.Basis.fderiv_comp_euclideanEquivL_symm_single, ← he, hsy]
-  have key := inner_mgradient_eq_matrixBilinearForm (I := I) x (u := f) (v := f) htgt
-  rw [hx, real_inner_self_eq_norm_sq, PDE.matrixBilinearForm_apply] at key
-  have hG : chartInvGramMatrix (I := I) x x = (BL.metricMatrix I x (extChartAt I x x))⁻¹ := by
-    rw [BL.metricMatrix_eq x (mem_extChartAt_target x), extChartAt_to_inv,
-      chartInvGramMatrix_def]
-  rw [gradNorm, ← Real.sqrt_sq (norm_nonneg (mgradient I f x)), key, hG]
-  congr 1
-  simp only [dotProduct, Matrix.mulVec, hgrad, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-
 namespace Final
 
 omit [IsRiemannianManifold I M] [Nonempty M] in
 variable (I M) in
 /-- The Riemannian volume, in the coordinates of the paper, exists and is unique. -/
 theorem existsUnique_isVolume : ∃! ν : Measure M, BL.IsVolume I ν :=
-  ⟨riemannianVolume I M, BL.isVolume_iff.2 rfl, fun _ h ↦ BL.isVolume_iff.1 h⟩
+  ⟨TauCeti.riemannianVolume I M, BL.isVolume_iff.2 rfl, fun _ h ↦ BL.isVolume_iff.1 h⟩
 
 /-- **Theorem 1.1 (= Theorem 5.6).** The sequence of sets `A` is Logvinenko–Sereda if and only if it
 is relatively dense: there is `r > 0` with
