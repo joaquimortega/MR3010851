@@ -18,7 +18,7 @@ lake env lean --run scripts/CompareModules.lean CLSChallenge CarlesonLS.BL.Defs 
 scripts/run_comparator.sh
 ```
 
-The last command runs all the theorems together. With parts, for example `scripts/run_comparator.sh theorem11 theorem12,theorem42`,
+The last command runs all the theorems together. With parts, for example `scripts/run_comparator.sh Final.theorem11 Final.theorem12,Final.theorem42`,
 it makes one run for each part and joins the logs.
 
 If the kernel check runs out of memory, `scripts/KernelProfile.lean` finds the expensive proof: comparator sees the bodies of all the definitions, and a build does not.

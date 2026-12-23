@@ -6,14 +6,12 @@ Mistakes, clarifications and simplifications found while formalizing J. Ortega-C
    *Correction.* The argument of the paper proves (5.4) for `L≥L₀`. For `L≤L₀` the sets `A_L` have measure `≥δ>0`, `E_{L₀}` has finite dimension, and by compactness it is enough that the zeros of `f∈E_{L₀}`, `f≠0`, are a null set. At almost every zero all the derivatives of `f` vanish; then the same is true for each of its eigencomponents, and these are zero by the strong unique continuation theorem of Aronszajn. We prove what is needed of this theorem with the frequency function of Almgren, Garofalo and Lin.
 2. **Proposition 5.11, p. 168, "working with 1/2 instead of 1" and "Change 1/4 to 1".** The bound of `H_n` is proved in a smaller ball, but the density of `A_L` is known only in the ball of radius `r/√L`, so one cannot reduce the ball. *Correction.* The bounds of `H_n` are uniform on compact subsets of `𝔹(0,1)×J₁`, which is enough, since `τ_n` has little mass near the boundary; this is what the corrected version of the paper says. The formal proof defines `D` with the radius `64r`, larger than the radius `r` of (5.4).
 3. **Remark 5.5, p. 162**, is false: `A_L=∅` for `L<L₀` and `A_L=M` for `L≥L₀`. It is true if one adds `inf_{1≤L<L₀}vol(A_L)>0`.
-4. **Example after Remark 5.5, p. 162.** If for some `L` there is only one point, the separation constant `s` can be as large as we want, and `B(z,s/(10√L))` can be all of `M`. With `s≤diam(M)` the example is right.
+4. **Example after Remark 5.5, p. 162.** If there is only one point for small `L`, the separation constant `s` can be larger than `10 diam(M)`, and `B(z,s/(10√L))` can be all of `M`. With `s≤diam(M)` the example is right.
 5. **Lemma 4.4, pp. 158–159.** The hypothesis is on balls of radius `c/√L` and it is used for the radius `5c/√L`. *Correction.* Apply the covering lemma to balls of radius `c/(5√L)`.
-6. **Proposition 3.1, p. 156.** For `t<0` the bound `e^{2√λ_i t}≤e^{2√L t}` is false. Use `e^{-2r}≤e^{2√λ_i t}≤e^{2r}`, which gives (3.2).
-7. **Step 4, p. 169.** Lemma 5.9 is for the dilations of one metric. Here the centres `w_n` change with `n`, and Remark 5.10 is what is needed.
-8. **Step 5, p. 170.** The theorem of Federer gives a finite measure only for compact subsets of the open ball. It is enough that the zero set is Lebesgue null.
-9. **Remark 5.12, pp. 170–171.** The example `𝕊¹` has dimension 1, and the paper assumes `m≥2`; the inequality is written for `|p_n|` and (5.7) has the square. For any power there is equality with the constant 2, because `|p_n(-z)|=|p_n(z)|`. For `m≥2` one can take `𝕊^m` and a half sphere.
-10. **Step 5, (5.5).** The bound is `μ_n(B_n)≥cρ`, with the constant `c=c(m)` of the volume of the unit ball.
-11. **Section 2, (1), p. 154.** The bound is uniform only for `d(z,w)≥δ`, with a constant that depends on `δ`. It is not used.
+6. **Step 4, p. 169.** Lemma 5.9 is for the dilations of one metric. Here the centres `w_n` change with `n`, and Remark 5.10 is what is needed.
+7. **Step 5, p. 170.** The theorem of Federer gives a finite measure only for compact subsets of the open ball. It is enough that the zero set is Lebesgue null.
+8. **Remark 5.12, pp. 170–171.** The example `𝕊¹` has dimension 1, and the paper assumes `m≥2`; the inequality is written for `|p_n|` and (5.7) has the square. For any power there is equality with the constant 2, because `|p_n(-z)|=|p_n(z)|`. For `m≥2` one can take `𝕊^m` and a half sphere.
+9. **Step 5, (5.5).** The bound is `μ_n(B_n)≥cρ`, with the constant `c=c(m)` of the volume of the unit ball.
 
 ## B. Clarifications
 1. "Eigenvalues less than `L`" in the abstract means `λ_i≤L`. In Definition 4.1 `L≥1`.
@@ -27,7 +25,9 @@ Mistakes, clarifications and simplifications found while formalizing J. Ortega-C
 9. The exponent in (5.1) is not important; any exponent larger than `m/2` is enough. We prove (5.1) with a smaller exponent.
 10. The conjecture of p. 157, `‖∇f‖_∞≲√L‖f‖_∞` for `f∈E_L`, is true: `f=∫f(w)B(·,w)dV(w)`, with `B` the kernel of a smooth cut-off of the spectrum, whose gradient has integrable decay.
 11. For the results of the paper the asymptotics of Section 2 are needed only up to constants. We prove them with the error `o(L^{m/2})`, not with `O(L^{(m-1)/2})`.
-12. *Statements of the formalization.* The dimension is `m≥1`. The functions are real valued; `Remarks.lean` has the inequalities for complex values. Repeated points are allowed in Theorem 4.6. The radii of Section 3 are arbitrary, not smaller than the injectivity radius.
+12. *Statements of the formalization.* The dimension is `m≥1`. The functions are real valued; `Remarks.lean` has the inequalities for complex values. Repeated points are allowed in Theorem 4.6. The radii of Section 3 are arbitrary; they need not be smaller than the injectivity radius.
+13. *Proposition 3.1, p. 156.* The inequality `∫_{I_r}e^{2√λ_i t}dt≤∫_{I_r}e^{2√L t}dt` is true because `I_r` is symmetric and `sinh(ax)/x` is increasing; it is not true for the integrands when `t<0`. More simply, `e^{-2r}≤e^{2√λ_i t}≤e^{2r}` gives both sides of (3.2). This is what is formalized.
+14. *Section 2, (1), p. 154.* The constant in this bound depends on `z` and `w`; it is uniform for `d(z,w)≥δ`. The bound is not used.
 
 ## C. Simplifications and changes in the proofs
 1. *Theorem of Schoen and Yau, (3.3).* Quoted in the paper. We prove the case that is used (harmonic extensions, cylinders of `M×ℝ`) with Bernstein's method: Bochner's formula and the maximum principle.
@@ -43,12 +43,12 @@ Mistakes, clarifications and simplifications found while formalizing J. Ortega-C
 ## D. How the formalized proofs compare with those of the paper
 | Result | Proof |
 |---|---|
-| Proposition 3.1, Lemma 3.5, Proposition 3.4, Corollary 3.3 | as in the paper (A.6, B.4, B.5) |
+| Proposition 3.1, Lemma 3.5, Proposition 3.4, Corollary 3.3 | as in the paper (B.4, B.5, B.13) |
 | (3.3), (3.1) | quoted in the paper; proved here (C.1, C.2) |
 | Lemma 4.4, Theorem 4.2 (= 1.2) | as in the paper (A.5, C.3, C.4) |
 | Theorem 4.6 | as in the paper, with the combinatorial step (B.6) |
 | Proposition 5.7, 5.8 | as in the paper (B.2, B.9) |
 | Lemma 5.9, Remark 5.10 | as in the paper |
-| Proposition 5.11, `L` large | as in the paper, Steps 1–5 (A.2, A.7, A.8, C.6) |
+| Proposition 5.11, `L` large | as in the paper, Steps 1–5 (A.2, A.6, A.7, C.6) |
 | Proposition 5.11, `L` bounded | new (A.1) |
-| Remark 5.5, example, Remark 5.12 | corrected statements (A.3, A.4, A.9) |
+| Remark 5.5, example, Remark 5.12 | corrected statements (A.3, A.4, A.8) |

@@ -14,7 +14,7 @@ The definitions of the introduction of the paper, with Mathlib only: the matrix 
 in a chart, the Laplacian `Δ f = |g|^{-1/2} ∑ ∂_i (|g|^{1/2} g^{ij} ∂_j f)`, the volume
 `dV = |g|^{1/2} dx`, and the space `E_L`. In `CarlesonLS.BL.Manifold.Bridge` they are compared with
 those of Tau Ceti, which are used in the proofs. The main theorems are stated with these definitions
-in `CarlesonLS.BL.Final`.
+in `CarlesonLS.Final`.
 -/
 
 @[expose] public section

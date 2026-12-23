@@ -100,3 +100,6 @@ Last paragraph: "Not proved: the inequality of Donnelly and Fefferman (Section 1
 
 ## 5. Claims checked and correct
 README: "no hypothesis taken from the literature" (the statements of `Final` have none; those for `S` have `S.IsLaplace I`, and such an `S` exists by `BL.exists_isLaplace`), the versions and commits of "Building", the description of the statements, the main correction. `comparator/README.md`, except F3 and F11. NOTEBOOK: A.1–A.3, A.5, A.7–A.10, B.1–B.11, C and D against the pages cited.
+
+## 6. Answer of the coordinator
+F1–F7, F9 and F10 applied. F2: the referee is right, the erratum was withdrawn (now B.13) and the printed formula restored in `fixed/`. F8: no change. F11: the log of the last run is committed with the final version.

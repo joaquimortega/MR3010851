@@ -65,7 +65,8 @@ section Spaces
 
 variable [MeasurableSpace M] (μ : Measure M) (E : ℝ → Submodule ℝ (M → ℝ))
 
-/-- The upper inequality (5) of Theorem 3: `(1/k_L) ∑ |f(z_{L,j})|² ≤ C ∫ |f|²` for `f ∈ E_L`,
+/-- The inequality (4.2) of Theorem 4.6 (in the paper of the vendored files, the upper inequality (5)
+of Theorem 3): `(1/k_L) ∑ |f(z_{L,j})|² ≤ C ∫ |f|²` for `f ∈ E_L`,
 `L ≥ 1`. -/
 def PlancherelPolya (Z : TriangularFamily M) : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ L : ℝ, 1 ≤ L → ∀ f ∈ E L,
