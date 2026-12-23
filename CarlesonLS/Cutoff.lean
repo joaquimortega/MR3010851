@@ -60,19 +60,6 @@ private theorem IsCutoffAt.mono {C C' κ κ' r : ℝ} {z : M} {η : M → ℝ}
   abs_laplaceBeltrami_le w :=
     (h.abs_laplaceBeltrami_le w).trans (div_le_div_of_nonneg_right hC (sq_nonneg r))
 
-omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] in
-/-- A function vanishing near `w` has vanishing gradient and Laplacian at `w`. -/
-private theorem mgradient_laplaceBeltrami_of_eventuallyEq_zero {η : M → ℝ} {w : M}
-    (h : η =ᶠ[𝓝 w] 0) : mgradient I η w = 0 ∧ laplaceBeltrami I η w = 0 := by
-  constructor
-  · have h0 : mfderiv I 𝓘(ℝ) η w = 0 := by
-      rw [h.mfderiv_eq]
-      exact mfderiv_const (c := (0 : ℝ))
-    have h1 : mvfderiv I η w = 0 := by simp [mvfderiv, h0]
-    rw [mgradient_def, h1]
-    exact LinearIsometryEquiv.map_zero _
-  · exact laplaceBeltrami_eq_zero_of_notMem_tsupport I (notMem_tsupport_iff_eventuallyEq.2 h)
-
 omit [FiniteDimensional ℝ E] in
 /-- Derivatives of a dilation of a smooth function. -/
 private theorem fderiv_comp_smul_apply (χ : E → ℝ) (s : ℝ) (v e : E) :
@@ -128,25 +115,33 @@ private theorem norm_fderiv_chartLift_le {p : M} {x y : E} {χ : E → ℝ} (hχ
     gcongr
     exact hc₂ _
 
-omit [CompactSpace M] in
-variable (I) in
-/-- Cut-off functions with uniform bounds exist near each point. -/
-private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀ : ℝ, 0 < C ∧ 0 < κ ∧
-    κ < 1 ∧ 0 < r₀ ∧ r₀ ≤ 1 ∧ ∀ z ∈ U, ∀ r : ℝ, 0 < r → r ≤ r₀ →
-      ∃ η : M → ℝ, IsCutoffAt I C κ z r η := by
+/-- A model cut-off function on `E`, `1` on the ball of radius `1/2` and `0` outside the unit ball,
+with bounds of its first two derivatives. -/
+private theorem exists_isChartCutoff_bounds : ∃ (χ : E → ℝ) (c₁ c₂ : ℝ),
+    BL.IsChartCutoff (1 / 2) χ ∧ 0 ≤ c₁ ∧ 0 ≤ c₂ ∧ (∀ v, ‖fderiv ℝ χ v‖ ≤ c₁) ∧
+      ∀ v, ‖fderiv ℝ (fderiv ℝ χ) v‖ ≤ c₂ := by
+  obtain ⟨χ, hχ⟩ := BL.exists_isChartCutoff (E := E) (r := 1 / 2) (by norm_num)
+  have hd : ContDiff ℝ 1 (fderiv ℝ χ) := hχ.contDiff.fderiv_right (WithTop.coe_le_coe.2 le_top)
+  obtain ⟨c₁, hc₁⟩ := hd.continuous.bounded_above_of_compact_support (hχ.compactSupport.fderiv ℝ)
+  obtain ⟨c₂, hc₂⟩ := (hd.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
+    ((hχ.compactSupport.fderiv ℝ).fderiv ℝ)
+  exact ⟨χ, c₁, c₂, hχ, (norm_nonneg _).trans (hc₁ 0), (norm_nonneg _).trans (hc₂ 0), hc₁, hc₂⟩
+
+omit [CompactSpace M] [IsRiemannianManifold I M] in
+/-- Near `p`, bounds of the first and second derivatives of a function read in the chart give
+bounds of its gradient and of its Laplacian. -/
+private theorem exists_bounds_of_chart (p : M) : ∃ R C₁ K : ℝ, 0 < R ∧ 0 < C₁ ∧ 0 ≤ K ∧
+    ∀ x ∈ Metric.closedBall (extChartAt I p p) R, ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f →
+      ∀ d₁ d₂ : ℝ, 0 ≤ d₂ → ‖fderiv ℝ (f ∘ (extChartAt I p).symm) x‖ ≤ d₁ →
+        (∀ e e' : E, |fderiv ℝ (fun u ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) u e') x e| ≤
+          d₂ * ‖e‖ * ‖e'‖) →
+        ‖mgradient I f ((extChartAt I p).symm x)‖ ≤ C₁ * d₁ ∧
+          |laplaceBeltrami I f ((extChartAt I p).symm x)| ≤ K * (d₂ + d₁) := by
   set ψ := extChartAt I p
   set x₀ := ψ p
   set bs := finBasis ℝ E
-  obtain ⟨R₁, D₀, hR₁, hD₀, ht₁, hdist⟩ := BL.exists_dist_chart (I := I) p
-  obtain ⟨R₂, C₁, hR₂, hC₁, -, hgrad⟩ := BL.exists_norm_mgradient_le_chart (I := I) p
+  obtain ⟨R, C₁, hR, hC₁, htarget, hgrad⟩ := BL.exists_norm_mgradient_le_chart (I := I) p
   obtain ⟨b, hb, hlap⟩ := BL.exists_laplaceBeltrami_chart (I := I) p
-  set R := min R₁ R₂
-  have hR : 0 < R := lt_min hR₁ hR₂
-  have hsub₁ : Metric.closedBall x₀ R ⊆ Metric.closedBall x₀ R₁ :=
-    Metric.closedBall_subset_closedBall (min_le_left _ _)
-  have hsub₂ : Metric.closedBall x₀ R ⊆ Metric.closedBall x₀ R₂ :=
-    Metric.closedBall_subset_closedBall (min_le_right _ _)
-  have htarget : Metric.closedBall x₀ R ⊆ ψ.target := hsub₁.trans ht₁
   -- the coefficients of the Laplacian are bounded
   have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
     simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
@@ -161,20 +156,153 @@ private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀
       (continuousOn_finsetSum _ fun j _ ↦ (continuousOn_pi.1 hb j).abs)
   have : ProperSpace E := FiniteDimensional.proper_real E
   obtain ⟨K, hK⟩ := (isCompact_closedBall x₀ R).exists_bound_of_continuousOn (hGc.mono htarget)
-  -- the model cut-off function
-  obtain ⟨χ, hχ⟩ := BL.exists_isChartCutoff (E := E) (r := 1 / 2) (by norm_num)
-  have hd1 : ContDiff ℝ 1 (fderiv ℝ χ) := hχ.contDiff.fderiv_right (WithTop.coe_le_coe.2 le_top)
-  obtain ⟨c₁, hc₁⟩ := (hd1.continuous).bounded_above_of_compact_support
-    (hχ.compactSupport.fderiv ℝ)
-  obtain ⟨c₂, hc₂⟩ := (hd1.continuous_fderiv one_ne_zero).bounded_above_of_compact_support
-    ((hχ.compactSupport.fderiv ℝ).fderiv ℝ)
-  have hc₁0 : 0 ≤ c₁ := (norm_nonneg _).trans (hc₁ 0)
-  have hc₂0 : 0 ≤ c₂ := (norm_nonneg _).trans (hc₂ 0)
+  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK x₀ (Metric.mem_closedBall_self hR.le))
   set β : ℝ := ∑ i, ‖bs i‖
   have : 0 ≤ β := Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
   have hbβ : ∀ i, ‖bs i‖ ≤ β := fun i ↦
     Finset.single_le_sum (f := fun i ↦ ‖bs i‖) (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i)
-  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK x₀ (Metric.mem_closedBall_self hR.le))
+  refine ⟨R, C₁, K * (β ^ 2 + β), hR, hC₁, by positivity, fun x hx f hf d₁ d₂ hd₂ h1 h2 ↦ ?_⟩
+  have hxt := htarget hx
+  have hd₁ : 0 ≤ d₁ := (norm_nonneg _).trans h1
+  refine ⟨(hgrad x hx f (hf.mdifferentiableAt (by simp))).trans
+    (mul_le_mul_of_nonneg_left h1 hC₁.le), ?_⟩
+  rw [hlap x hxt f (hf.contMDiffAt.of_le (WithTop.coe_le_coe.2 le_top))]
+  have hb1 : ∀ i, |fderiv ℝ (f ∘ ψ.symm) x (bs i)| ≤ d₁ * β := fun i ↦
+    (ContinuousLinearMap.le_of_opNorm_le _ h1 _).trans (mul_le_mul_of_nonneg_left (hbβ i) hd₁)
+  have hb2 : ∀ i j, |fderiv ℝ (fun u ↦ fderiv ℝ (f ∘ ψ.symm) u (bs j)) x (bs i)| ≤
+      d₂ * β * β := fun i j ↦
+    (h2 _ _).trans (mul_le_mul (mul_le_mul_of_nonneg_left (hbβ i) hd₂) (hbβ j)
+      (norm_nonneg _) (by positivity))
+  have hKx := (le_abs_self _).trans (hK x hx)
+  have haK : ∑ i, ∑ j, |a i j x| ≤ K :=
+    (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).trans hKx
+  have hbK : ∑ j, |b x j| ≤ K :=
+    (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦
+      Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).trans hKx
+  have hS2 : |∑ i, ∑ j, a i j x *
+      fderiv ℝ (fun u ↦ fderiv ℝ (f ∘ ψ.symm) u (bs j)) x (bs i)| ≤ K * (d₂ * β * β) := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right haK (by positivity))
+    rw [Finset.sum_mul]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    rw [Finset.sum_mul]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (hb2 i j) (abs_nonneg _)
+  have hS1 : |∑ j, b x j * fderiv ℝ (f ∘ ψ.symm) x (bs j)| ≤ K * (d₁ * β) := by
+    refine le_trans ?_ (mul_le_mul_of_nonneg_right hbK (by positivity))
+    rw [Finset.sum_mul]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+    rw [abs_mul]
+    exact mul_le_mul_of_nonneg_left (hb1 j) (abs_nonneg _)
+  refine (abs_add_le _ _).trans ((add_le_add hS2 hS1).trans ?_)
+  have : 0 ≤ K * β ^ 2 * d₁ + K * β * d₂ := by positivity
+  linear_combination this
+
+omit [CompactSpace M] [IsRiemannianManifold I M] in
+/-- The gradient and the Laplacian of the dilation by `s` of the model cut-off, read in the chart
+at `p` and centred at `y`, are of order `s` and `s² + s`. -/
+private theorem bounds_chartLift_dilation {p : M} {y : E} {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+    {R C₁ K s ρ c₁ c₂ : ℝ} (hC₁ : 0 < C₁) (hK : 0 ≤ K) (hs : 0 ≤ s) (hc₁0 : 0 ≤ c₁)
+    (hc₂0 : 0 ≤ c₂) (hc₁ : ∀ v, ‖fderiv ℝ χ v‖ ≤ c₁)
+    (hc₂ : ∀ v, ‖fderiv ℝ (fderiv ℝ χ) v‖ ≤ c₂)
+    (hchart : ∀ x ∈ Metric.closedBall (extChartAt I p p) R, ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f →
+      ∀ d₁ d₂ : ℝ, 0 ≤ d₂ → ‖fderiv ℝ (f ∘ (extChartAt I p).symm) x‖ ≤ d₁ →
+        (∀ e e' : E, |fderiv ℝ (fun u ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) u e') x e| ≤
+          d₂ * ‖e‖ * ‖e'‖) →
+        ‖mgradient I f ((extChartAt I p).symm x)‖ ≤ C₁ * d₁ ∧
+          |laplaceBeltrami I f ((extChartAt I p).symm x)| ≤ K * (d₂ + d₁))
+    (hyρ : Metric.closedBall y ρ ⊆ Metric.closedBall (extChartAt I p p) R)
+    (htarget : Metric.closedBall y ρ ⊆ (extChartAt I p).target)
+    (hh0 : ∀ v, ρ < ‖v‖ → χ (s • v) = 0) (w : M) :
+    ‖mgradient I (BL.chartLift I p y fun v ↦ χ (s • v)) w‖ ≤ C₁ * (s * c₁) ∧
+      |laplaceBeltrami I (BL.chartLift I p y fun v ↦ χ (s • v)) w| ≤
+        K * (s ^ 2 * c₂ + s * c₁) := by
+  set η := BL.chartLift I p y fun v ↦ χ (s • v)
+  have hηs : ContMDiff I 𝓘(ℝ) ∞ η :=
+    BL.contMDiff_chartLift htarget hh0 (hχ.comp (contDiff_id.const_smul s))
+  by_cases hw : w ∈ (extChartAt I p).symm '' Metric.closedBall y ρ
+  swap
+  · have h0 : w ∉ tsupport η := notMem_tsupport_iff_eventuallyEq.2
+      (BL.chartLift_eventuallyEq_zero hh0 hw (BL.isClosed_image_closedBall htarget))
+    rw [mgradient_eq_zero_of_notMem_tsupport h0, laplaceBeltrami_eq_zero_of_notMem_tsupport I h0,
+      norm_zero, abs_zero]
+    exact ⟨by positivity, by positivity⟩
+  obtain ⟨x, hx, rfl⟩ := hw
+  obtain ⟨hD1, hD2⟩ := norm_fderiv_chartLift_le (I := I) (p := p) (y := y) hχ hs hc₁ hc₂
+    (htarget hx)
+  exact hchart x (hyρ hx) η hηs (s * c₁) (s ^ 2 * c₂) (by positivity) hD1
+    fun e e' ↦ (hD2 e e').trans_eq (by ring)
+
+omit [FiniteDimensional ℝ E] in
+/-- The dilation by `2D/r` of the model cut-off is supported in the ball of radius `r/(2D)`. -/
+private theorem dilation_eq_zero {χ : E → ℝ} (hχ : BL.IsChartCutoff (1 / 2) χ) {D r : ℝ}
+    (hD : 0 < D) (hr : 0 < r) {v : E} (hv : r / (2 * D) < ‖v‖) : χ ((2 * D / r) • v) = 0 := by
+  have hs0 : 0 < 2 * D / r := by positivity
+  refine hχ.eq_zero _ ?_
+  rw [norm_smul, Real.norm_of_nonneg hs0.le]
+  have := mul_lt_mul_of_pos_left hv hs0
+  rw [show 2 * D / r * (r / (2 * D)) = 1 by field_simp] at this
+  linarith
+
+omit [CompactSpace M] [FiniteDimensional ℝ E] [IsRiemannianManifold I M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless]
+  [IsManifold I ∞ M] in
+/-- The cut-off of radius `r` centred at `z` is `1` on the ball of radius `r/(4D²)`, if the chart
+expands distances by at most `D`. -/
+private theorem chartLift_dilation_eq_one {χ : E → ℝ} (hχ : BL.IsChartCutoff (1 / 2) χ)
+    {p z w : M} {D r : ℝ} (hD : 0 < D) (hr : 0 < r) (hw : w ∈ (extChartAt I p).source)
+    (hlow : D⁻¹ * ‖extChartAt I p z - extChartAt I p w‖ ≤ dist z w)
+    (hzw : dist z w ≤ 1 / (4 * D ^ 2) * r) :
+    BL.chartLift I p (extChartAt I p z) (fun v ↦ χ ((2 * D / r) • v)) w = 1 := by
+  have hs0 : 0 < 2 * D / r := by positivity
+  rw [inv_mul_le_iff₀ hD, norm_sub_rev] at hlow
+  have hnorm : ‖extChartAt I p w - extChartAt I p z‖ ≤ r / (4 * D) :=
+    hlow.trans ((mul_le_mul_of_nonneg_left hzw hD.le).trans_eq (by field_simp))
+  refine (Set.indicator_of_mem hw _).trans (hχ.eq_one _ ?_)
+  rw [norm_smul, Real.norm_of_nonneg hs0.le]
+  refine (mul_le_mul_of_nonneg_left hnorm hs0.le).trans_eq ?_
+  field_simp
+  norm_num
+
+omit [CompactSpace M] [FiniteDimensional ℝ E] [IsRiemannianManifold I M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless]
+  [IsManifold I ∞ M] in
+/-- A function `h` supported in the ball of radius `ρ`, lifted to the chart centred at `z`, vanishes
+at distance at least `r` from `z`, if `D ρ < r` and the chart expands distances by at most `D`. -/
+private theorem chartLift_dilation_eq_zero {h : E → ℝ} {p z w : M} {D ρ r : ℝ} (hD : 0 < D)
+    (hz : z ∈ (extChartAt I p).source) (hh : ∀ v, ρ < ‖v‖ → h v = 0)
+    (hup : ∀ x ∈ Metric.closedBall (extChartAt I p z) ρ,
+      dist ((extChartAt I p).symm (extChartAt I p z)) ((extChartAt I p).symm x) ≤
+        D * ‖extChartAt I p z - x‖)
+    (hρ : D * ρ < r) (hzw : r ≤ dist z w) :
+    BL.chartLift I p (extChartAt I p z) h w = 0 := by
+  by_contra h0
+  obtain ⟨hws, hwb⟩ := BL.mem_of_chartLift_ne_zero hh h0
+  have h1 := hup _ hwb
+  rw [(extChartAt I p).left_inv hz, (extChartAt I p).left_inv hws, norm_sub_rev,
+    ← dist_eq_norm] at h1
+  have := h1.trans (mul_le_mul_of_nonneg_left (Metric.mem_closedBall.1 hwb) hD.le)
+  linarith
+
+omit [CompactSpace M] in
+variable (I) in
+/-- Cut-off functions with uniform bounds exist near each point. -/
+private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀ : ℝ, 0 < C ∧ 0 < κ ∧
+    κ < 1 ∧ 0 < r₀ ∧ r₀ ≤ 1 ∧ ∀ z ∈ U, ∀ r : ℝ, 0 < r → r ≤ r₀ →
+      ∃ η : M → ℝ, IsCutoffAt I C κ z r η := by
+  set ψ := extChartAt I p
+  set x₀ := ψ p
+  obtain ⟨R₁, D₀, hR₁, hD₀, ht₁, hdist⟩ := BL.exists_dist_chart (I := I) p
+  obtain ⟨R₂, C₁, K, hR₂, hC₁, hK0, hchart⟩ := exists_bounds_of_chart (I := I) p
+  obtain ⟨χ, c₁, c₂, hχ, hc₁0, hc₂0, hc₁, hc₂⟩ := exists_isChartCutoff_bounds (E := E)
+  set R := min R₁ R₂
+  have hR : 0 < R := lt_min hR₁ hR₂
+  have hsub₁ : Metric.closedBall x₀ R ⊆ Metric.closedBall x₀ R₁ :=
+    Metric.closedBall_subset_closedBall (min_le_left _ _)
+  have hsub₂ : Metric.closedBall x₀ R ⊆ Metric.closedBall x₀ R₂ :=
+    Metric.closedBall_subset_closedBall (min_le_right _ _)
   -- the neighbourhood of `p`
   have hD : 0 < D₀ := one_pos.trans_le hD₀
   have hopen : IsOpen (ψ.source ∩ ψ ⁻¹' Metric.ball x₀ (R / 2)) :=
@@ -189,7 +317,7 @@ private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀
     rw [div_lt_one (by positivity)]
     nlinarith
   set A₁ : ℝ := C₁ * (2 * D₀ * c₁) with hA₁
-  set A₂ : ℝ := K * ((2 * D₀) ^ 2 * (c₂ * β * β)) + K * (2 * D₀ * (c₁ * β)) with hA₂
+  set A₂ : ℝ := K * ((2 * D₀) ^ 2 * c₂ + 2 * D₀ * c₁) with hA₂
   have hA₁0 : 0 ≤ A₁ := by positivity
   have hA₂0 : 0 ≤ A₂ := by positivity
   refine ⟨Metric.ball p (δ / 2), Metric.ball_mem_nhds p (half_pos hδ), A₁ + A₂ + 1, κ,
@@ -200,6 +328,7 @@ private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀
   have hzW := hball (Metric.ball_subset_ball (half_le_self hδ.le) hz)
   set y := ψ z with hy
   have hyx : dist y x₀ < R / 2 := hzW.2
+  have hyR : y ∈ Metric.closedBall x₀ R := Metric.mem_closedBall.2 (by linarith)
   set s : ℝ := 2 * D₀ / r with hs
   have hs0 : 0 < s := by positivity
   set ρ : ℝ := r / (2 * D₀) with hρ
@@ -207,86 +336,19 @@ private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀
     rw [hρ]
     gcongr
     linarith
-  have hsρ : s * ρ = 1 := by
-    rw [hs, hρ]
-    field_simp
   have hyρ : Metric.closedBall y ρ ⊆ Metric.closedBall x₀ R :=
     Metric.closedBall_subset_closedBall' (by linarith)
-  set h : E → ℝ := fun v ↦ χ (s • v) with hh
-  have hhc : ContDiff ℝ ∞ h := hχ.contDiff.comp (contDiff_id.const_smul s)
-  have hh0 : ∀ v, ρ < ‖v‖ → h v = 0 := fun v hv ↦ by
-    refine hχ.eq_zero _ ?_
-    rw [norm_smul, Real.norm_of_nonneg hs0.le]
-    have := mul_lt_mul_of_pos_left hv hs0
-    linarith
-  set η := BL.chartLift I p y h with hη
-  have hηs : ContMDiff I 𝓘(ℝ) ∞ η := BL.contMDiff_chartLift (hyρ.trans htarget) hh0 hhc
+  have htarget : Metric.closedBall y ρ ⊆ ψ.target := hyρ.trans (hsub₁.trans ht₁)
+  have hh0 : ∀ v, ρ < ‖v‖ → χ (s • v) = 0 := fun v hv ↦ dilation_eq_zero hχ hD hr hv
+  set η := BL.chartLift I p y fun v ↦ χ (s • v) with hη
+  have hηs : ContMDiff I 𝓘(ℝ) ∞ η :=
+    BL.contMDiff_chartLift htarget hh0 (hχ.contDiff.comp (contDiff_id.const_smul s))
   have hηv : ∀ w, η w = 0 ∨ ∃ v, η w = χ v := fun w ↦ by
     by_cases hw : w ∈ ψ.source
     · exact Or.inr ⟨s • (ψ w - y), Set.indicator_of_mem hw _⟩
     · exact Or.inl (Set.indicator_of_notMem hw _)
-  -- the derivatives
-  have hder : ∀ w, ‖mgradient I η w‖ ≤ A₁ / r ∧ |laplaceBeltrami I η w| ≤ A₂ / r ^ 2 := by
-    intro w
-    by_cases hw : w ∈ ψ.symm '' Metric.closedBall y ρ
-    swap
-    · obtain ⟨e1, e2⟩ := mgradient_laplaceBeltrami_of_eventuallyEq_zero (I := I)
-        (BL.chartLift_eventuallyEq_zero hh0 hw
-          (BL.isClosed_image_closedBall (hyρ.trans htarget)))
-      rw [e1, e2, norm_zero, abs_zero]
-      exact ⟨by positivity, by positivity⟩
-    obtain ⟨x, hx, rfl⟩ := hw
-    have hxR := hyρ hx
-    have hxt := htarget hxR
-    obtain ⟨hD1, hD2⟩ := norm_fderiv_chartLift_le (I := I) (p := p) (y := y) hχ.contDiff hs0.le
-      hc₁ hc₂ hxt
-    constructor
-    · refine (hgrad x (hsub₂ hxR) η (hηs.mdifferentiableAt (by simp))).trans ?_
-      refine (mul_le_mul_of_nonneg_left hD1 hC₁.le).trans_eq ?_
-      rw [hA₁, hs]
-      ring
-    · rw [hlap x hxt η (hηs.contMDiffAt.of_le (WithTop.coe_le_coe.2 le_top))]
-      have hb1 : ∀ i, |fderiv ℝ (η ∘ ψ.symm) x (bs i)| ≤ s * (c₁ * β) := fun i ↦ by
-        refine (ContinuousLinearMap.le_of_opNorm_le _ hD1 _).trans ?_
-        rw [mul_assoc]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (hbβ i) hc₁0) hs0.le
-      have hb2 : ∀ i j, |fderiv ℝ (fun u ↦ fderiv ℝ (η ∘ ψ.symm) u (bs j)) x (bs i)| ≤
-          s ^ 2 * (c₂ * β * β) := fun i j ↦
-        (hD2 _ _).trans (mul_le_mul_of_nonneg_left
-          (mul_le_mul (mul_le_mul_of_nonneg_left (hbβ i) hc₂0) (hbβ j)
-            (norm_nonneg _) (by positivity)) (sq_nonneg s))
-      have hKx := (le_abs_self _).trans (hK x hxR)
-      have haK : ∑ i, ∑ j, |a i j x| ≤ K :=
-        (le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).trans hKx
-      have hbK : ∑ j, |b x j| ≤ K :=
-        (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦
-          Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)).trans hKx
-      have hS2 : |∑ i, ∑ j, a i j x *
-          fderiv ℝ (fun u ↦ fderiv ℝ (η ∘ ψ.symm) u (bs j)) x (bs i)| ≤
-            K * (s ^ 2 * (c₂ * β * β)) := by
-        refine le_trans ?_ (mul_le_mul_of_nonneg_right haK (by positivity))
-        rw [Finset.sum_mul]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-        rw [Finset.sum_mul]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left (hb2 i j) (abs_nonneg _)
-      have hS1 : |∑ j, b x j * fderiv ℝ (η ∘ ψ.symm) x (bs j)| ≤ K * (s * (c₁ * β)) := by
-        refine le_trans ?_ (mul_le_mul_of_nonneg_right hbK (by positivity))
-        rw [Finset.sum_mul]
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left (hb1 j) (abs_nonneg _)
-      refine (abs_add_le _ _).trans ((add_le_add hS2 hS1).trans ?_)
-      have hsr : s ≤ 2 * D₀ / r ^ 2 := by
-        rw [hs]
-        gcongr
-        exact pow_le_of_le_one hr.le hr1 two_ne_zero
-      have e : A₂ / r ^ 2 = K * (s ^ 2 * (c₂ * β * β)) + K * (2 * D₀ / r ^ 2 * (c₁ * β)) := by
-        rw [hA₂, hs]
-        ring
-      rw [e]
-      gcongr
+  have hder := bounds_chartLift_dilation (I := I) (p := p) (y := y) hχ.contDiff hC₁ hK0 hs0.le
+    hc₁0 hc₂0 hc₁ hc₂ hchart (hyρ.trans hsub₂) htarget hh0
   refine ⟨η, ⟨hηs, fun w ↦ ?_, fun w ↦ ?_, fun w hw ↦ ?_, fun w hw ↦ ?_, fun w ↦ ?_,
     fun w ↦ ?_⟩⟩
   · obtain h0 | ⟨v, hv⟩ := hηv w
@@ -306,32 +368,29 @@ private theorem exists_isCutoffAt_nhds (p : M) : ∃ U ∈ 𝓝 p, ∃ C κ r₀
     have hwW := hball hpw
     have hwR : ψ w ∈ Metric.closedBall x₀ R :=
       Metric.ball_subset_closedBall (Metric.ball_subset_ball (half_le_self hR.le) hwW.2)
-    have hyR : y ∈ Metric.closedBall x₀ R := Metric.mem_closedBall.2 (by linarith)
     have hlow := (hdist y (hsub₁ hyR) (ψ w) (hsub₁ hwR)).1
-    rw [hy, ψ.left_inv hzW.1, ψ.left_inv hwW.1, ← hy, inv_mul_le_iff₀ hD, norm_sub_rev] at hlow
-    have hnorm : ‖ψ w - y‖ ≤ r / (4 * D₀) := by
-      refine hlow.trans ((mul_le_mul_of_nonneg_left hw hD.le).trans ?_)
-      refine (mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_right (min_le_right _ _) hr.le) hD.le).trans_eq ?_
-      field_simp
-    refine (Set.indicator_of_mem hwW.1 _).trans (hχ.eq_one _ ?_)
-    rw [norm_smul, Real.norm_of_nonneg hs0.le]
-    refine (mul_le_mul_of_nonneg_left hnorm hs0.le).trans_eq ?_
-    rw [hs]
-    field_simp
-    norm_num
-  · by_contra h0
-    obtain ⟨hws, hwb⟩ := BL.mem_of_chartLift_ne_zero hh0 h0
-    have hyR : y ∈ Metric.closedBall x₀ R := Metric.mem_closedBall.2 (by linarith)
-    have hup := (hdist y (hsub₁ hyR) (ψ w) (hsub₁ (hyρ hwb))).2
-    rw [hy, ψ.left_inv hzW.1, ψ.left_inv hws, ← hy, norm_sub_rev, ← dist_eq_norm] at hup
-    have : D₀ * ρ = r / 2 := by
-      rw [hρ]
-      field_simp
-    have := hup.trans (mul_le_mul_of_nonneg_left (Metric.mem_closedBall.1 hwb) hD.le)
-    linarith
-  · exact (hder w).1.trans (div_le_div_of_nonneg_right (by linarith) hr.le)
-  · exact (hder w).2.trans (div_le_div_of_nonneg_right (by linarith) (sq_nonneg r))
+    rw [hy, ψ.left_inv hzW.1, ψ.left_inv hwW.1] at hlow
+    exact chartLift_dilation_eq_one hχ hD hr hwW.1 hlow
+      (hw.trans (mul_le_mul_of_nonneg_right (min_le_right _ _) hr.le))
+  · have h2 : D₀ * (r / (2 * D₀)) = r / 2 := by field_simp
+    exact chartLift_dilation_eq_zero hD hzW.1 hh0 (fun x hx ↦ (hdist y (hsub₁ hyR) x
+      (hsub₁ (hyρ hx))).2) (by rw [← hρ] at h2; linarith) hw
+  · have e : C₁ * (s * c₁) = A₁ / r := by
+      rw [hA₁, hs]
+      ring
+    exact ((hder w).1.trans_eq e).trans (div_le_div_of_nonneg_right (by linarith) hr.le)
+  · have hsr : s ≤ 2 * D₀ / r ^ 2 := by
+      rw [hs]
+      gcongr
+      exact pow_le_of_le_one hr.le hr1 two_ne_zero
+    have e : A₂ / r ^ 2 = K * (s ^ 2 * c₂ + 2 * D₀ / r ^ 2 * c₁) := by
+      rw [hA₂, hs]
+      ring
+    have h2 : K * (s ^ 2 * c₂ + s * c₁) ≤ A₂ / r ^ 2 := by
+      rw [e]
+      gcongr
+    exact ((hder w).2.trans h2).trans
+      (div_le_div_of_nonneg_right (by linarith) (sq_nonneg r))
 
 variable (I M) in
 /-- Cut-off functions exist for all the balls of radius at most `1`, with the same constants. -/

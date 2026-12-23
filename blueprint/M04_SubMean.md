@@ -18,3 +18,5 @@ Depends on M01, M03, `BL.Estimates`, `BL.PlancherelPolya`. `m = finrank ℝ E`, 
 * Proved as described. The private lemma `setIntegral_cylinder_mono` does all the enlargements of cylinders.
 * `corollary33`, case `σ = 0`: `∇u = 0` from `integral_norm_mgradient_sq` and the continuity of `‖∇u‖`.
 * NOTEBOOK: in Corollary 3.3 the paper takes `a = R₀/(2√λ)` and does not mention that small `λ > 0` need the spectral gap.
+* `exists_sq_ext_le` uses `exists_point_bounded_around` (the maximum of `δⁿu²`) and `mul_le_setIntegral_cylinder` (lower bound of the integral on the small cylinder).
+* `corollary33` uses `exists_pos_le_lam` (spectral gap), `coef_eq_zero_of_lam_ne` and `mgradient_eq_zero_of_mem_E_zero`.

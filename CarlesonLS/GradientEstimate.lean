@@ -8,6 +8,7 @@ module
 public import CarlesonLS.Cutoff
 public import CarlesonLS.Extension
 public import CarlesonLS.BL.Manifold.Chart
+public import TauCeti.Analysis.Calculus.DerivativeTest
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 public import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple
 
@@ -30,20 +31,7 @@ namespace CLS
 attribute [local instance]
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
-/-! ### Calculus on the line and at a maximum -/
-
-/-- The second derivative test at a local maximum. -/
-private theorem deriv_deriv_nonpos_of_isLocalMax {f : ℝ → ℝ} {x : ℝ} (h : IsLocalMax f x)
-    (hc : ContinuousAt f x) : deriv (deriv f) x ≤ 0 := by
-  by_contra hpos
-  rw [not_le] at hpos
-  have hmin : IsLocalMin f x := isLocalMin_of_deriv_deriv_pos hpos h.deriv_eq_zero hc
-  have hconst : f =ᶠ[𝓝 x] fun _ ↦ f x := by
-    filter_upwards [h, hmin] with y h1 h2 using le_antisymm h1 h2
-  have h0 : deriv (deriv f) x = 0 := by
-    rw [hconst.deriv.deriv_eq]
-    simp
-  exact hpos.ne' h0
+/-! ### Inequalities at a maximum -/
 
 /-- The bounds for the derivatives of the square of the cut-off `(η θ)²`: `e`, `G`, `l` are the
 values of `η`, `∇η`, `Δη`, and `θs`, `θ1`, `θ2` those of `θ`, `θ'`, `θ''`. -/
@@ -213,6 +201,29 @@ private theorem exists_bump : ∃ (b b' b'' : ℝ → ℝ) (c : ℝ), 0 ≤ c �
   · exact f.one_of_mem_closedBall (by simp [f])
   · exact f.zero_of_le_dist (by simpa [f] using hx)
 
+/-- Cut-off functions in time on the intervals `(t - ρ, t + ρ)`, with derivatives bounded by
+`c / ρ` and `c / ρ²`. -/
+private theorem exists_time_cutoff : ∃ c : ℝ, 0 ≤ c ∧ ∀ t ρ : ℝ, 0 < ρ →
+    ∃ θ θ' θ'' : ℝ → ℝ, θ t = 1 ∧ (∀ s, 0 ≤ θ s) ∧ (∀ s, θ s ≤ 1) ∧
+      (∀ s, ρ ≤ |s - t| → θ s = 0) ∧ (∀ s, HasDerivAt θ (θ' s) s) ∧
+      (∀ s, HasDerivAt θ' (θ'' s) s) ∧ (∀ s, |θ' s| ≤ c / ρ) ∧ ∀ s, |θ'' s| ≤ c / ρ ^ 2 := by
+  obtain ⟨b, b', b'', c, hc, hb0, hbn, hb1, hbz, hbd, hbd', hb', hb''⟩ := exists_bump
+  refine ⟨c, hc, fun t ρ hρ ↦ ?_⟩
+  have hin (s : ℝ) : HasDerivAt (fun s ↦ (s - t) / ρ) (1 / ρ) s :=
+    ((hasDerivAt_id' s).sub_const t).div_const ρ
+  refine ⟨fun s ↦ b ((s - t) / ρ), fun s ↦ b' ((s - t) / ρ) / ρ,
+    fun s ↦ b'' ((s - t) / ρ) / ρ ^ 2, by simp [hb0], fun s ↦ hbn _, fun s ↦ hb1 _,
+    fun s hs ↦ hbz _ ?_, fun s ↦ ?_, fun s ↦ ?_, fun s ↦ ?_, fun s ↦ ?_⟩
+  · rwa [abs_div, abs_of_pos hρ, one_le_div hρ]
+  · exact ((hbd _).comp s (hin s)).congr_deriv (by ring)
+  · exact (((hbd' _).comp s (hin s)).div_const ρ).congr_deriv (by ring)
+  · simp only [abs_div, abs_of_pos hρ]
+    gcongr
+    exact hb' _
+  · simp only [abs_div, abs_pow, abs_of_pos hρ]
+    gcongr
+    exact hb'' _
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -231,7 +242,7 @@ variable {S : BL.SpectralSystem M (riemannianVolume I M)}
 omit [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- The gradient vanishes at a local maximum. -/
-private theorem mgradient_eq_zero_of_isLocalMax' {f : M → ℝ} {x : M} (h : IsLocalMax f x) :
+private theorem mgradient_eq_zero_of_isLocalMax {f : M → ℝ} {x : M} (h : IsLocalMax f x) :
     mgradient I f x = 0 := by
   have : IsManifold I 1 M := .of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
   rw [mgradient_eq_zero_iff, mvfderiv_eq_zero_iff_fderiv_comp_extChartAt_symm_eq_zero
@@ -245,6 +256,7 @@ variable (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ)
 include h
 
 omit [IsRiemannianManifold I M] in
+/-- The gradient of the extension is computed term by term. -/
 private theorem mgradient_ext (t : ℝ) (z : M) :
     mgradient I (ext S F a t) z =
       ∑ i ∈ F, (a i * Real.exp (S.lam i * t)) • mgradient I (S.φ i) z :=
@@ -252,6 +264,7 @@ private theorem mgradient_ext (t : ℝ) (z : M) :
     fun i ↦ ((h.contMDiff i).mdifferentiable (by simp)) z
 
 omit [IsRiemannianManifold I M] in
+/-- The time derivative of `∇h` is the gradient of `∂h/∂t`. -/
 private theorem hasDerivAt_mgradient_ext (t : ℝ) (z : M) :
     HasDerivAt (fun t ↦ mgradient I (ext S F a t) z)
       (mgradient I (ext S F (fun i ↦ S.lam i * a i) t) z) t := by
@@ -263,6 +276,7 @@ private theorem hasDerivAt_mgradient_ext (t : ℝ) (z : M) :
   exact ((((hasDerivAt_id' t).const_mul (S.lam i)).exp).const_mul (a i)).congr_deriv (by ring)
 
 omit [IsRiemannianManifold I M] in
+/-- The first derivative in time of the energy. -/
 private theorem hasDerivAt_energy (t : ℝ) (z : M) :
     HasDerivAt (fun t ↦ energy S F a t z)
       (2 * ⟪mgradient I (ext S F a t) z, mgradient I (ext S F (fun i ↦ S.lam i * a i) t) z⟫_ℝ
@@ -273,6 +287,7 @@ private theorem hasDerivAt_energy (t : ℝ) (z : M) :
   ring
 
 omit [IsRiemannianManifold I M] in
+/-- The second derivative in time of the energy. -/
 private theorem hasDerivAt_deriv_energy (t : ℝ) (z : M) :
     HasDerivAt (fun t ↦
         2 * ⟪mgradient I (ext S F a t) z, mgradient I (ext S F (fun i ↦ S.lam i * a i) t) z⟫_ℝ
@@ -292,17 +307,20 @@ private theorem hasDerivAt_deriv_energy (t : ℝ) (z : M) :
   ring
 
 omit [IsRiemannianManifold I M] in
+/-- `|∇_M h|²` is smooth on `M` for each time. -/
 private theorem contMDiff_norm_sq_mgradient_ext (t : ℝ) :
     ContMDiff I 𝓘(ℝ) ∞ (fun z ↦ ‖mgradient I (ext S F a t) z‖ ^ 2) := by
   have : IsManifold I ((∞ : ℕ∞ω) + 1) M := inferInstanceAs (IsManifold I ∞ M)
   exact contMDiff_norm_sq_mgradient (n := ∞) (contMDiff_ext h F a t)
 
 omit [IsRiemannianManifold I M] in
+/-- The energy is smooth on `M` for each time. -/
 private theorem contMDiff_energy (t : ℝ) : ContMDiff I 𝓘(ℝ) ∞ (energy S F a t) :=
   (contMDiff_norm_sq_mgradient_ext h F a t).add
     ((contMDiff_ext h F (fun i ↦ S.lam i * a i) t).pow 2)
 
 omit [IsRiemannianManifold I M] in
+/-- The energy is continuous on `ℝ × M`. -/
 private theorem continuous_energy : Continuous fun p : ℝ × M ↦ energy S F a p.1 p.2 := by
   have : IsManifold I 1 M := .of_le (n := ∞) (WithTop.coe_le_coe.2 le_top)
   have h1 : (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
@@ -423,7 +441,7 @@ private theorem energy_at_max (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι �
     laplaceBeltrami_smul I _ hv2, laplaceBeltrami_mul I hηη hP,
     BL.laplaceBeltrami_sq (contMDiff_ext h F a s), laplaceBeltrami_ext h,
     BL.laplaceBeltrami_sq hη.contMDiff, hsq hη2, ← hr2] at hx2
-  have hx1 := mgradient_eq_zero_of_isLocalMax' (I := I) hmaxM
+  have hx1 := mgradient_eq_zero_of_isLocalMax (I := I) hmaxM
   rw [mgradient_add_apply (hmd hf1) (hmd hf2), mgradient_smul, mgradient_smul, Pi.smul_apply,
     Pi.smul_apply, mgradient_mul_apply (hmd hηη) (hmd hP), hsq hu, hsq hη2, ← hr2] at hx1
   rw [← hr2] at ht1 ht2
@@ -439,54 +457,99 @@ private theorem energy_at_max (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι �
   exact bernstein_ineq hρ hρ1 hk hk1 (Real.sqrt_nonneg _) huB hK (by positivity) (by positivity)
     hA₀ hboch hG hL (hZ.trans_eq (by ring)) (combine_at_max hx1 hx2 ht1 ht2 hr3)
 
-/-- **The gradient estimate (3.3)** for the harmonic extension, on the cylinder of centre `(z, t)`
-and radius `ρ`: `|∇_N h(z, t)| ≤ C ((1 + ρ) / ρ) sup |h|`. The constant depends only on `M`. -/
-theorem exists_energy_le (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧
-    ∀ (F : Finset S.ι) (a : S.ι → ℝ) (z : M) (t ρ B : ℝ), 0 < ρ →
-      (∀ w s, dist z w ≤ ρ → |s - t| ≤ ρ → |ext S F a s w| ≤ B) →
-      energy S F a t z ≤ (C * ((1 + ρ) / ρ) * B) ^ 2 := by
-  obtain ⟨K, hK, hbochner⟩ := BL.exists_bochner I M
-  obtain ⟨C₀, κ, hC₀, hκ, -, hcut⟩ := exists_isCutoffAt I M
-  obtain ⟨b, b', b'', c, hc, hb0, hbn, hb1, hbz, hbd, hbd', hb', hb''⟩ := exists_bump
-  set D := C₀ + c
-  set c₂ := 2 * C₀ + 2 * C₀ ^ 2 + 2 * c ^ 2 + 2 * c
-  set A₀ := 2 * K + 8 * D ^ 2 + c₂ + 1 with hA₀def
-  have : 0 ≤ D := by positivity
-  have : 0 ≤ c₂ := by positivity
-  have : 0 < A₀ := by positivity
-  set C := Real.sqrt (64 * D ^ 2 + A₀)
-  have hC : 0 < C := Real.sqrt_pos.2 (by positivity)
-  have hC2 : C ^ 2 = 64 * D ^ 2 + A₀ := Real.sq_sqrt (by positivity)
-  refine ⟨C, hC, fun F a z t ρ B hρ hbd_u ↦ ?_⟩
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hbd_u z t (by simpa using hρ.le) (by simpa using hρ.le))
-  suffices key : ∀ ρ : ℝ, 0 < ρ → ρ ≤ 1 →
-      (∀ w s, dist z w ≤ ρ → |s - t| ≤ ρ → |ext S F a s w| ≤ B) →
-      energy S F a t z ≤ (C * (B / ρ)) ^ 2 by
-    rcases le_total ρ 1 with hρ1 | hρ1
-    · refine (key ρ hρ hρ1 hbd_u).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
-      have : B / ρ ≤ (1 + ρ) / ρ * B := by
-        rw [div_mul_eq_mul_div]
-        gcongr
-        exact le_mul_of_one_le_left hB (by linarith)
-      rw [mul_assoc]
-      gcongr
-    · have h1 := key 1 one_pos le_rfl fun w s hw hs ↦ hbd_u w s (hw.trans hρ1) (hs.trans hρ1)
-      refine h1.trans (pow_le_pow_left₀ (by positivity) ?_ 2)
-      rw [div_one, mul_assoc]
-      gcongr
-      exact le_mul_of_one_le_left hB (by rw [one_le_div hρ]; linarith)
-  clear hbd_u hρ ρ
-  intro ρ hρ hρ1 hbd_u
-  obtain ⟨η, hη⟩ := hcut z ρ hρ hρ1
-  set θ : ℝ → ℝ := fun s ↦ b ((s - t) / ρ) with hθdef
+omit [IsRiemannianManifold I M] in
+/-- The conditions in time at a maximum of `(η_w θ)² |∇_N h|² + A h²`: the first derivative
+vanishes and the second one is nonpositive. These are the hypotheses `ht1`, `ht2` of
+`energy_at_max`. -/
+private theorem time_conditions_at_max (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ)
+    {e A s : ℝ} {w : M} {θ θ' θ'' : ℝ → ℝ} (hθd : ∀ r, HasDerivAt θ (θ' r) r)
+    (hθd' : ∀ r, HasDerivAt θ' (θ'' r) r)
+    (hmax : IsLocalMax (fun r ↦ (e * θ r) ^ 2 * energy S F a r w + A * ext S F a r w ^ 2) s) :
+    e ^ 2 * (2 * θ s * θ' s * energy S F a s w + θ s ^ 2
+        * (2 * ⟪mgradient I (ext S F a s) w,
+            mgradient I (ext S F (fun i ↦ S.lam i * a i) s) w⟫_ℝ
+          + 2 * ext S F (fun i ↦ S.lam i * a i) s w
+            * ext S F (fun i ↦ S.lam i * (S.lam i * a i)) s w))
+      + A * (2 * ext S F a s w * ext S F (fun i ↦ S.lam i * a i) s w) = 0 ∧
+    e ^ 2 * ((2 * θ' s ^ 2 + 2 * θ s * θ'' s) * energy S F a s w
+        + 2 * (2 * θ s * θ' s)
+          * (2 * ⟪mgradient I (ext S F a s) w,
+              mgradient I (ext S F (fun i ↦ S.lam i * a i) s) w⟫_ℝ
+            + 2 * ext S F (fun i ↦ S.lam i * a i) s w
+              * ext S F (fun i ↦ S.lam i * (S.lam i * a i)) s w)
+        + θ s ^ 2 * (2 * ‖mgradient I (ext S F (fun i ↦ S.lam i * a i) s) w‖ ^ 2
+          + 2 * ⟪mgradient I (ext S F a s) w,
+              mgradient I (ext S F (fun i ↦ S.lam i * (S.lam i * a i)) s) w⟫_ℝ
+          + 2 * ext S F (fun i ↦ S.lam i * (S.lam i * a i)) s w ^ 2
+          + 2 * ext S F (fun i ↦ S.lam i * a i) s w
+            * ext S F (fun i ↦ S.lam i * (S.lam i * (S.lam i * a i))) s w))
+      + A * (2 * ext S F (fun i ↦ S.lam i * a i) s w ^ 2
+          + 2 * ext S F a s w * ext S F (fun i ↦ S.lam i * (S.lam i * a i)) s w) ≤ 0 := by
+  set u1 := fun i ↦ S.lam i * a i with hu1def
+  set u2 := fun i ↦ S.lam i * u1 i with hu2def
+  set u3 := fun i ↦ S.lam i * u2 i with hu3def
+  set P1 : ℝ → ℝ := fun r ↦
+    2 * ⟪mgradient I (ext S F a r) w, mgradient I (ext S F u1 r) w⟫_ℝ
+      + 2 * ext S F u1 r w * ext S F u2 r w with hP1def
+  set P2 : ℝ := 2 * ‖mgradient I (ext S F u1 s) w‖ ^ 2
+    + 2 * ⟪mgradient I (ext S F a s) w, mgradient I (ext S F u2 s) w⟫_ℝ
+    + 2 * ext S F u2 s w ^ 2 + 2 * ext S F u1 s w * ext S F u3 s w with hP2def
+  set G1 : ℝ → ℝ := fun r ↦
+    e ^ 2 * (2 * θ r * θ' r * energy S F a r w + θ r ^ 2 * P1 r)
+      + A * (2 * ext S F a r w * ext S F u1 r w) with hG1def
+  set Q : ℝ → ℝ := fun r ↦ (e * θ r) ^ 2 * energy S F a r w + A * ext S F a r w ^ 2 with hQdef
+  have hG (r : ℝ) : HasDerivAt Q (G1 r) r := by
+    have e' : Q = fun r ↦
+        e ^ 2 * (θ r ^ 2 * energy S F a r w) + A * ext S F a r w ^ 2 := by
+      funext r
+      simp only [hQdef]
+      ring
+    rw [e']
+    refine (((((hθd r).pow 2).mul (hasDerivAt_energy h F a r w)).const_mul (e ^ 2)).add
+      (((hasDerivAt_ext S F a r w).pow 2).const_mul A)).congr_deriv ?_
+    simp only [hG1def, hP1def, hu1def, hu2def, Pi.pow_apply]
+    ring
+  have hG' : HasDerivAt G1
+      (e ^ 2 * ((2 * θ' s ^ 2 + 2 * θ s * θ'' s) * energy S F a s w
+        + 2 * (2 * θ s * θ' s) * P1 s + θ s ^ 2 * P2)
+        + A * (2 * ext S F u1 s w ^ 2 + 2 * ext S F a s w * ext S F u2 s w)) s := by
+    refine (((((((hθd s).const_mul 2).mul (hθd' s)).mul (hasDerivAt_energy h F a s w)).add
+      (((hθd s).pow 2).mul (hasDerivAt_deriv_energy h F a s w))).const_mul (e ^ 2)).add
+      ((((hasDerivAt_ext S F a s w).const_mul 2).mul
+        (hasDerivAt_ext S F u1 s w)).const_mul A)).congr_deriv ?_
+    simp only [hP1def, hP2def, hu1def, hu2def, hu3def, Pi.pow_apply, Pi.mul_apply]
+    ring
+  have ht2 := deriv_deriv_nonpos_of_isLocalMax (hG s).continuousAt hmax
+  rw [show deriv Q = G1 from funext fun r ↦ (hG r).deriv, hG'.deriv] at ht2
+  exact ⟨hmax.hasDerivAt_eq_zero (hG s), ht2⟩
+
+omit [IsRiemannianManifold I M] in
+/-- Bernstein's method on a cylinder of radius `ρ ≤ 1`, given the cut-offs `η` in space and `θ` in
+time: the maximum of `(η θ)² |∇_N h|² + A h²`, `A = A₀ / ρ²`, bounds the energy at the centre. -/
+private theorem energy_le_of_cutoffs (h : S.IsLaplace I) (F : Finset S.ι) (a : S.ι → ℝ)
+    {K C₀ κ c A₀ : ℝ} (hK : 0 ≤ K)
+    (hbochner : ∀ f : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ f → ∀ x,
+      2 * ⟪mgradient I f x, mgradient I (laplaceBeltrami I f) x⟫_ℝ
+        - 2 * K * ‖mgradient I f x‖ ^ 2 ≤
+      laplaceBeltrami I (fun y ↦ ‖mgradient I f y‖ ^ 2) x)
+    (hC₀ : 0 < C₀) (hκ : 0 ≤ κ) (hc : 0 ≤ c)
+    (hA₀ : 2 * K + 8 * (C₀ + c) ^ 2 + (2 * C₀ + 2 * C₀ ^ 2 + 2 * c ^ 2 + 2 * c) < A₀)
+    {z : M} {t ρ B : ℝ} (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) {η : M → ℝ}
+    (hη : IsCutoffAt I C₀ κ z ρ η) {θ θ' θ'' : ℝ → ℝ} (hθt : θ t = 1) (hθn : ∀ s, 0 ≤ θ s)
+    (hθ1 : ∀ s, θ s ≤ 1) (hθz : ∀ s, ρ ≤ |s - t| → θ s = 0)
+    (hθd : ∀ s, HasDerivAt θ (θ' s) s) (hθd' : ∀ s, HasDerivAt θ' (θ'' s) s)
+    (hθ'le : ∀ s, |θ' s| ≤ c / ρ) (hθ''le : ∀ s, |θ'' s| ≤ c / ρ ^ 2)
+    (hbd_u : ∀ w s, dist z w ≤ ρ → |s - t| ≤ ρ → |ext S F a s w| ≤ B) :
+    energy S F a t z ≤ (64 * (C₀ + c) ^ 2 + A₀) * (B / ρ) ^ 2 := by
+  have hA₀0 : 0 < A₀ := lt_of_le_of_lt (by positivity) hA₀
   set A := A₀ / ρ ^ 2 with hAdef
   have : 0 < A := by positivity
   set Q : ℝ × M → ℝ := fun p ↦
     (η p.2 * θ p.1) ^ 2 * energy S F a p.1 p.2 + A * ext S F a p.1 p.2 ^ 2 with hQdef
-  have hbcont : Continuous b := continuous_iff_continuousAt.2 fun x ↦ (hbd x).continuousAt
+  have hθc : Continuous θ := continuous_iff_continuousAt.2 fun x ↦ (hθd x).continuousAt
   have hQcont : Continuous Q := by
     have h1 : Continuous fun p : ℝ × M ↦ η p.2 := hη.contMDiff.continuous.comp continuous_snd
-    have h3 : Continuous fun p : ℝ × M ↦ θ p.1 := by rw [hθdef]; fun_prop
+    have h3 : Continuous fun p : ℝ × M ↦ θ p.1 := hθc.comp continuous_fst
     exact (((h1.mul h3).pow 2).mul (continuous_energy h F a)).add
       (((continuous_ext S F a).pow 2).const_mul A)
   set Z : Set (ℝ × M) := Set.Icc (t - ρ) (t + ρ) ×ˢ Metric.closedBall z ρ
@@ -502,20 +565,17 @@ theorem exists_energy_le (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧
   -- the value at the maximum bounds the energy at the centre
   have hcentre : energy S F a t z ≤ Q (s, w) := by
     have h1 : η z = 1 := hη.eq_one z (by rw [dist_self]; positivity)
-    have h3 : θ t = 1 := by simp [hθdef, hb0]
     refine le_trans ?_ (hmax htz)
-    simp only [hQdef, h1, h3, mul_one, one_pow, one_mul]
+    simp only [hQdef, h1, hθt, mul_one, one_pow, one_mul]
     exact le_add_of_nonneg_right (by positivity)
   refine hcentre.trans ?_
-  have hgoal : (C * (B / ρ)) ^ 2 = (64 * D ^ 2 + A₀) * (B / ρ) ^ 2 := by rw [mul_pow, hC2]
-  rw [hgoal]
   by_cases hk0 : η w * θ s = 0
   · have h1 : ext S F a s w ^ 2 ≤ B ^ 2 :=
       sq_le_sq' (neg_le_of_abs_le huB) (le_of_abs_le huB)
     calc Q (s, w) = A * ext S F a s w ^ 2 := by simp [hQdef, hk0]
       _ ≤ A * B ^ 2 := by gcongr
       _ = A₀ * (B / ρ) ^ 2 := by rw [hAdef]; ring
-      _ ≤ (64 * D ^ 2 + A₀) * (B / ρ) ^ 2 := by
+      _ ≤ (64 * (C₀ + c) ^ 2 + A₀) * (B / ρ) ^ 2 := by
           gcongr
           exact le_add_of_nonneg_left (by positivity)
   have hηw : η w ≠ 0 := left_ne_zero_of_mul hk0
@@ -523,10 +583,7 @@ theorem exists_energy_le (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧
   have hwball : dist w z < ρ := by
     rw [dist_comm]
     exact lt_of_not_ge fun hge ↦ hηw (hη.eq_zero w hge)
-  have hsball : |s - t| < ρ := by
-    refine lt_of_not_ge fun hge ↦ hθs (hbz _ ?_)
-    rw [abs_div, abs_of_pos hρ, one_le_div hρ]
-    exact hge
+  have hsball : |s - t| < ρ := lt_of_not_ge fun hge ↦ hθs (hθz s hge)
   -- the two maxima
   have hmaxM : IsLocalMax (fun y ↦ Q (s, y)) w := by
     filter_upwards [Metric.isOpen_ball.mem_nhds (Metric.mem_ball.2 hwball)] with y hy
@@ -538,65 +595,52 @@ theorem exists_energy_le (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧
       exact Ioo_mem_nhds (by linarith) (by linarith)
     filter_upwards [this] with r hr
     exact hmax (show (r, w) ∈ Z from ⟨Set.Ioo_subset_Icc_self hr, hq.2⟩)
-  -- derivatives of the cut-off in time
-  set θ' : ℝ → ℝ := fun s ↦ b' ((s - t) / ρ) / ρ with hθ'def
-  set θ'' : ℝ → ℝ := fun s ↦ b'' ((s - t) / ρ) / ρ ^ 2 with hθ''def
-  have hin (r : ℝ) : HasDerivAt (fun r ↦ (r - t) / ρ) (1 / ρ) r :=
-    ((hasDerivAt_id' r).sub_const t).div_const ρ
-  have hθd (r : ℝ) : HasDerivAt θ (θ' r) r :=
-    ((hbd _).comp r (hin r)).congr_deriv (by rw [hθ'def]; ring)
-  have hθd' (r : ℝ) : HasDerivAt θ' (θ'' r) r :=
-    (((hbd' _).comp r (hin r)).div_const ρ).congr_deriv (by rw [hθ''def]; ring)
-  have hθ'le : |θ' s| ≤ c / ρ := by
-    rw [hθ'def]
-    simp only [abs_div, abs_of_pos hρ]
+  obtain ⟨ht1, ht2⟩ := time_conditions_at_max h F a hθd hθd' (by simpa only [hQdef] using hmaxR)
+  exact energy_at_max h F a hK hbochner hC₀ hc hA₀ hρ hρ1 hη (hθn _) (hθ1 _) (hθ'le _)
+    (hθ''le _) hk0 huB hmaxM ht1 ht2
+
+/-- **The gradient estimate (3.3)** for the harmonic extension, on the cylinder of centre `(z, t)`
+and radius `ρ`: `|∇_N h(z, t)| ≤ C ((1 + ρ) / ρ) sup |h|`. The constant depends only on `M`. -/
+theorem exists_energy_le (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧
+    ∀ (F : Finset S.ι) (a : S.ι → ℝ) (z : M) (t ρ B : ℝ), 0 < ρ →
+      (∀ w s, dist z w ≤ ρ → |s - t| ≤ ρ → |ext S F a s w| ≤ B) →
+      energy S F a t z ≤ (C * ((1 + ρ) / ρ) * B) ^ 2 := by
+  obtain ⟨K, hK, hbochner⟩ := BL.exists_bochner I M
+  obtain ⟨C₀, κ, hC₀, hκ, -, hcut⟩ := exists_isCutoffAt I M
+  obtain ⟨c, hc, htime⟩ := exists_time_cutoff
+  set D := C₀ + c
+  set c₂ := 2 * C₀ + 2 * C₀ ^ 2 + 2 * c ^ 2 + 2 * c
+  set A₀ := 2 * K + 8 * D ^ 2 + c₂ + 1 with hA₀def
+  have : 0 ≤ D := by positivity
+  have : 0 ≤ c₂ := by positivity
+  have : 0 < A₀ := by positivity
+  set C := Real.sqrt (64 * D ^ 2 + A₀)
+  have hC : 0 < C := Real.sqrt_pos.2 (by positivity)
+  have hC2 : C ^ 2 = 64 * D ^ 2 + A₀ := Real.sq_sqrt (by positivity)
+  refine ⟨C, hC, fun F a z t ρ B hρ hbd_u ↦ ?_⟩
+  have hB : 0 ≤ B := (abs_nonneg _).trans (hbd_u z t (by simpa using hρ.le) (by simpa using hρ.le))
+  have key : ∀ ρ : ℝ, 0 < ρ → ρ ≤ 1 →
+      (∀ w s, dist z w ≤ ρ → |s - t| ≤ ρ → |ext S F a s w| ≤ B) →
+      energy S F a t z ≤ (C * (B / ρ)) ^ 2 := by
+    intro ρ hρ hρ1 hbd
+    obtain ⟨η, hη⟩ := hcut z ρ hρ hρ1
+    obtain ⟨θ, θ', θ'', hθt, hθn, hθ1, hθz, hθd, hθd', hθ'le, hθ''le⟩ := htime t ρ hρ
+    rw [mul_pow, hC2]
+    exact energy_le_of_cutoffs h F a hK hbochner hC₀ hκ.le hc (by rw [hA₀def]; exact lt_add_one _)
+      hρ hρ1 hη hθt hθn hθ1 hθz hθd hθd' hθ'le hθ''le hbd
+  rcases le_total ρ 1 with hρ1 | hρ1
+  · refine (key ρ hρ hρ1 hbd_u).trans (pow_le_pow_left₀ (by positivity) ?_ 2)
+    have : B / ρ ≤ (1 + ρ) / ρ * B := by
+      rw [div_mul_eq_mul_div]
+      gcongr
+      exact le_mul_of_one_le_left hB (by linarith)
+    rw [mul_assoc]
     gcongr
-    exact hb' _
-  have hθ''le : |θ'' s| ≤ c / ρ ^ 2 := by
-    rw [hθ''def]
-    simp only [abs_div, abs_pow, abs_of_pos hρ]
+  · have h1 := key 1 one_pos le_rfl fun w s hw hs ↦ hbd_u w s (hw.trans hρ1) (hs.trans hρ1)
+    refine h1.trans (pow_le_pow_left₀ (by positivity) ?_ 2)
+    rw [div_one, mul_assoc]
     gcongr
-    exact hb'' _
-  -- first and second derivative in time at the maximum
-  set u1 := fun i ↦ S.lam i * a i with hu1def
-  set u2 := fun i ↦ S.lam i * u1 i with hu2def
-  set u3 := fun i ↦ S.lam i * u2 i with hu3def
-  set P1 : ℝ → ℝ := fun r ↦
-    2 * ⟪mgradient I (ext S F a r) w, mgradient I (ext S F u1 r) w⟫_ℝ
-      + 2 * ext S F u1 r w * ext S F u2 r w with hP1def
-  set P2 : ℝ := 2 * ‖mgradient I (ext S F u1 s) w‖ ^ 2
-    + 2 * ⟪mgradient I (ext S F a s) w, mgradient I (ext S F u2 s) w⟫_ℝ
-    + 2 * ext S F u2 s w ^ 2 + 2 * ext S F u1 s w * ext S F u3 s w with hP2def
-  set G1 : ℝ → ℝ := fun r ↦
-    η w ^ 2 * (2 * θ r * θ' r * energy S F a r w + θ r ^ 2 * P1 r)
-      + A * (2 * ext S F a r w * ext S F u1 r w) with hG1def
-  have hG (r : ℝ) : HasDerivAt (fun r ↦ Q (r, w)) (G1 r) r := by
-    have e : (fun r ↦ Q (r, w)) = fun r ↦
-        η w ^ 2 * (θ r ^ 2 * energy S F a r w) + A * ext S F a r w ^ 2 := by
-      funext r
-      simp only [hQdef]
-      ring
-    rw [e]
-    refine (((((hθd r).pow 2).mul (hasDerivAt_energy h F a r w)).const_mul (η w ^ 2)).add
-      (((hasDerivAt_ext S F a r w).pow 2).const_mul A)).congr_deriv ?_
-    simp only [hG1def, hP1def, hu1def, hu2def, Pi.pow_apply]
-    ring
-  have hG' : HasDerivAt G1
-      (η w ^ 2 * ((2 * θ' s ^ 2 + 2 * θ s * θ'' s) * energy S F a s w
-        + 2 * (2 * θ s * θ' s) * P1 s + θ s ^ 2 * P2)
-        + A * (2 * ext S F u1 s w ^ 2 + 2 * ext S F a s w * ext S F u2 s w)) s := by
-    refine (((((((hθd s).const_mul 2).mul (hθd' s)).mul (hasDerivAt_energy h F a s w)).add
-      (((hθd s).pow 2).mul (hasDerivAt_deriv_energy h F a s w))).const_mul (η w ^ 2)).add
-      ((((hasDerivAt_ext S F a s w).const_mul 2).mul
-        (hasDerivAt_ext S F u1 s w)).const_mul A)).congr_deriv ?_
-    simp only [hP1def, hP2def, hu1def, hu2def, hu3def, Pi.pow_apply, Pi.mul_apply]
-    ring
-  have ht1 : G1 s = 0 := hmaxR.hasDerivAt_eq_zero (hG s)
-  have ht2 := deriv_deriv_nonpos_of_isLocalMax hmaxR (hG s).continuousAt
-  have hderiv : deriv (fun r ↦ Q (r, w)) = G1 := funext fun r ↦ (hG r).deriv
-  rw [hderiv, hG'.deriv] at ht2
-  exact energy_at_max h F a hK hbochner hC₀ hc (by rw [hA₀def]; exact lt_add_one _) hρ hρ1 hη
-    (hbn _) (hb1 _) hθ'le hθ''le hk0 huB hmaxM ht1 ht2
+    exact le_mul_of_one_le_left hB (by rw [one_le_div hρ]; linarith)
 
 /-- The corresponding Lipschitz estimate near the centre of a cylinder of radius `ρ ≤ 1`. -/
 theorem exists_abs_ext_sub_le (h : S.IsLaplace I) : ∃ C κ : ℝ, 0 < C ∧ 0 < κ ∧ κ < 1 ∧

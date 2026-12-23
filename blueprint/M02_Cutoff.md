@@ -19,3 +19,6 @@ it is `1` on `B(z, κr₀) ⊇ B(z, (κr₀) r)`, and vanishes off `B(z, r₀) �
   is immediate when `d(z,w) ≥ r`, including equality; accordingly `κ_p ≤ 1/(4D²)`.
 * Instead of the compactness argument for `t_p`, `U_p` is shrunk to a metric ball `B(p, δ/2)` with `B(p, δ)` inside the chart neighbourhood.
 * The covering step is `IsCompact.induction_on`.
+* Steps of the local statement: `exists_isChartCutoff_bounds` (model cut-off `χ`), `exists_bounds_of_chart` (bounds of the derivatives in the chart give bounds of `∇f`, `Δf`),
+  `norm_fderiv_chartLift_le` and `bounds_chartLift_dilation` (the derivatives of `η`), `dilation_eq_zero`, `chartLift_dilation_eq_one`, `chartLift_dilation_eq_zero` (the values of `η`),
+  assembled in `exists_isCutoffAt_nhds`. All are private in `Cutoff.lean`.

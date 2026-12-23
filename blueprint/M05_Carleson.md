@@ -16,3 +16,5 @@ Depends on M01, M04, `BL.Estimates`, `BL.PlancherelPolya` (`exists_colouring`). 
 * `lemma44`: the maximal separated set is obtained with `Nat.findGreatest` from the bound of `exists_card_ball_le`.
 * `theorem46` is the referee's proof through the vendored `theorem3`.
 * NOTEBOOK: in Lemma 4.4 the paper's `5r`-covering needs condition (2) for the radius `5c`; one must start with `c/5`.
+* `theorem42` is `ballCondition_of_isCarleson` (with `exists_le_K_of_mem_ball`, the lower bound of the kernel near the diagonal) and `isCarleson_of_ballCondition`
+  (with `lintegral_setLIntegral_dist_lt_le`, the Tonelli step, and `ofReal_setIntegral_cylinder`).

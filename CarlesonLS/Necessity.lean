@@ -78,49 +78,86 @@ private theorem contDiff_max_pow (n : ℕ) : ContDiff ℝ n (fun y : ℝ ↦ max
 private theorem exists_norm_fourier_le {f : ℝ → ℂ} {k : ℕ} (hf : ContDiff ℝ k f)
     (hc : HasCompactSupport f) :
     ∃ C : ℝ, 0 < C ∧ ∀ x, ‖FourierTransform.fourier f x‖ ≤ C / (1 + |2 * Real.pi * x|) ^ k := by
-  have hint : ∀ n : ℕ, (n : ℕ∞) ≤ (k : ℕ∞) → Integrable (iteratedDeriv n f) := by
+  have hint : ∀ n ≤ k, Integrable (iteratedDeriv n f) := by
     intro n hn
-    have hn' : n ≤ k := by exact_mod_cast hn
-    refine (hf.continuous_iteratedDeriv n (by exact_mod_cast hn')).integrable_of_hasCompactSupport
+    refine (hf.continuous_iteratedDeriv n (by exact_mod_cast hn)).integrable_of_hasCompactSupport
       ?_
     rw [iteratedDeriv_eq_iterate]
-    clear hn hn'
+    clear hn
     induction n with
     | zero => exact hc
     | succ n ih =>
       rw [Function.iterate_succ_apply']
       exact ih.deriv
-  set A : ℝ := ∫ v, ‖iteratedDeriv k f v‖
-  set B : ℝ := ∫ v, ‖f v‖
-  have : 0 ≤ A := integral_nonneg fun _ ↦ norm_nonneg _
-  have : 0 ≤ B := integral_nonneg fun _ ↦ norm_nonneg _
-  have hle : ∀ (g : ℝ → ℂ) (x : ℝ), ‖FourierTransform.fourier g x‖ ≤ ∫ v, ‖g v‖ :=
-    fun g x ↦ VectorFourier.norm_fourierIntegral_le_integral_norm _ _ _ _ _
-  refine ⟨2 ^ k * (B + A) + 1, by positivity, fun x ↦ ?_⟩
-  set a : ℝ := |2 * Real.pi * x| with ha
-  have ha0 : 0 ≤ a := abs_nonneg _
-  have h1 : ‖FourierTransform.fourier f x‖ ≤ B := hle f x
-  have h2 : a ^ k * ‖FourierTransform.fourier f x‖ ≤ A := by
-    have e := congrFun (Real.fourier_iteratedDeriv (N := (k : ℕ∞)) (n := k)
-      (by exact_mod_cast hf) hint le_rfl) x
-    have h3 := hle (iteratedDeriv k f) x
-    rw [e, norm_smul, norm_pow] at h3
-    have h4 : ‖2 * (Real.pi : ℂ) * Complex.I * (x : ℂ)‖ = a := by
-      simp [ha, abs_mul]
-    rwa [h4] at h3
-  rw [le_div_iff₀ (by positivity)]
-  have h5 : (1 + a) ^ k ≤ 2 ^ k * (1 + a ^ k) := by
-    have h6 := add_pow_le zero_le_one ha0 k
-    rw [one_pow] at h6
-    exact h6.trans (mul_le_mul_of_nonneg_right
+  set D : ℝ := (∫ v, ‖f v‖) + ((2 * Real.pi) ^ k)⁻¹ * ∫ v, ‖iteratedDeriv k f v‖
+  have : 0 ≤ D := add_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)
+    (mul_nonneg (by positivity) (integral_nonneg fun _ ↦ norm_nonneg _))
+  refine ⟨(4 * Real.pi) ^ k * D + 1, by positivity, fun x ↦ ?_⟩
+  have h1 : (1 + |x| ^ k) * ‖FourierTransform.fourier f x‖ ≤ D :=
+    Real.one_add_pow_mul_norm_fourier_le hf hint x
+  have h2 : (1 + |x|) ^ k ≤ 2 ^ k * (1 + |x| ^ k) := by
+    have h3 := add_pow_le zero_le_one (abs_nonneg x) k
+    rw [one_pow] at h3
+    exact h3.trans (mul_le_mul_of_nonneg_right
       (pow_le_pow_right₀ one_le_two (Nat.sub_le k 1)) (by positivity))
-  calc ‖FourierTransform.fourier f x‖ * (1 + a) ^ k
-      ≤ ‖FourierTransform.fourier f x‖ * (2 ^ k * (1 + a ^ k)) :=
-        mul_le_mul_of_nonneg_left h5 (norm_nonneg _)
-    _ = 2 ^ k * (‖FourierTransform.fourier f x‖ + a ^ k * ‖FourierTransform.fourier f x‖) := by
-        ring
-    _ ≤ 2 ^ k * (B + A) := mul_le_mul_of_nonneg_left (add_le_add h1 h2) (by positivity)
-    _ ≤ 2 ^ k * (B + A) + 1 := by linarith
+  have h4 : (1 + |2 * Real.pi * x|) ^ k ≤ (4 * Real.pi) ^ k * (1 + |x| ^ k) := by
+    have h5 : 1 + |2 * Real.pi * x| ≤ 2 * Real.pi * (1 + |x|) := by
+      rw [abs_mul, abs_of_pos Real.two_pi_pos, mul_one_add]
+      linarith [Real.pi_gt_three]
+    refine (pow_le_pow_left₀ (by positivity) h5 k).trans ?_
+    rw [mul_pow, show (4 : ℝ) * Real.pi = 2 * Real.pi * 2 by ring, mul_pow (2 * Real.pi) 2,
+      mul_assoc]
+    exact mul_le_mul_of_nonneg_left h2 (by positivity)
+  rw [le_div_iff₀ (by positivity)]
+  calc ‖FourierTransform.fourier f x‖ * (1 + |2 * Real.pi * x|) ^ k
+      ≤ ‖FourierTransform.fourier f x‖ * ((4 * Real.pi) ^ k * (1 + |x| ^ k)) :=
+        mul_le_mul_of_nonneg_left h4 (norm_nonneg _)
+    _ = (4 * Real.pi) ^ k * ((1 + |x| ^ k) * ‖FourierTransform.fourier f x‖) := by ring
+    _ ≤ (4 * Real.pi) ^ k * D := mul_le_mul_of_nonneg_left h1 (by positivity)
+    _ ≤ (4 * Real.pi) ^ k * D + 1 := le_add_of_nonneg_right zero_le_one
+
+/-- The Fourier transform of an even real function is its cosine transform. -/
+private theorem fourier_ofReal_eq_integral_cos {G : ℝ → ℝ} (hint : Integrable G)
+    (heven : ∀ t, G (-t) = G t) (ξ : ℝ) :
+    FourierTransform.fourier (fun t ↦ (G t : ℂ)) ξ =
+      ((∫ s, G s * Real.cos (s * (2 * Real.pi * ξ)) : ℝ) : ℂ) := by
+  set F : ℝ → ℂ := FourierTransform.fourier (fun t ↦ (G t : ℂ)) with hF
+  have hFe : ∀ ξ : ℝ, F ξ = ∫ v : ℝ, Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * G v := by
+    intro ξ
+    rw [hF, Real.fourier_real_eq_integral_exp_smul]
+    rfl
+  have hFint : ∀ ξ : ℝ,
+      Integrable (fun v : ℝ ↦ Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * G v) := by
+    intro ξ
+    refine (hint.ofReal (𝕜 := ℂ)).bdd_mul (c := 1) (by fun_prop) (Eventually.of_forall fun v ↦ ?_)
+    rw [Complex.norm_exp_ofReal_mul_I]
+  have hre : ∀ x : ℝ, ∫ t, G t * Real.cos (t * x) = (F (x / (2 * Real.pi))).re := by
+    intro x
+    rw [hFe, ← RCLike.re_to_complex, ← integral_re (hFint _)]
+    refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
+    simp only [RCLike.re_to_complex, Complex.re_mul_ofReal, Complex.exp_ofReal_mul_I_re]
+    have : -2 * Real.pi * v * (x / (2 * Real.pi)) = -(v * x) := by
+      field_simp
+    rw [this, Real.cos_neg, mul_comm]
+  have e : 2 * Real.pi * ξ / (2 * Real.pi) = ξ := by field_simp
+  refine Complex.ext ?_ ?_
+  · rw [Complex.ofReal_re, hre, e]
+  · rw [Complex.ofReal_im, hFe, ← RCLike.im_to_complex, ← integral_im (hFint _)]
+    have him : ∀ v : ℝ,
+        (Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * (G v : ℂ)).im
+          = Real.sin (-2 * Real.pi * v * ξ) * G v := by
+      intro v
+      rw [Complex.im_mul_ofReal, Complex.exp_ofReal_mul_I_im]
+    simp only [RCLike.im_to_complex, him]
+    have h1 := integral_neg_eq_self
+      (fun v : ℝ ↦ Real.sin (-2 * Real.pi * v * ξ) * G v) volume
+    have h2 : ∀ v : ℝ, Real.sin (-2 * Real.pi * -v * ξ) * G (-v)
+        = -(Real.sin (-2 * Real.pi * v * ξ) * G v) := by
+      intro v
+      rw [heven, show -2 * Real.pi * -v * ξ = -(-2 * Real.pi * v * ξ) by ring, Real.sin_neg,
+        neg_mul]
+    simp only [h2, integral_neg] at h1
+    linarith
 
 /-- An even function of class `C^k`, `k ≥ 2`, with compact support, is the cosine transform of a
 continuous function that decays like `|t|^{-k}`. -/
@@ -133,48 +170,13 @@ private theorem exists_cos_representation {G : ℝ → ℝ} {k : ℕ} (hk : 2 �
   have hfs : ContDiff ℝ k f := Complex.ofRealCLM.contDiff.comp hG
   have hint : Integrable G := hG.continuous.integrable_of_hasCompactSupport hc
   have hfi : Integrable f := hint.ofReal
-  set F : ℝ → ℂ := FourierTransform.fourier f with hF
-  have hFe : ∀ ξ : ℝ, F ξ = ∫ v : ℝ, Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * G v := by
-    intro ξ
-    rw [hF, Real.fourier_real_eq_integral_exp_smul]
-    rfl
-  have hFint : ∀ ξ : ℝ,
-      Integrable (fun v : ℝ ↦ Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * G v) := by
-    intro ξ
-    refine (hint.ofReal (𝕜 := ℂ)).bdd_mul (c := 1) (by fun_prop) (Eventually.of_forall fun v ↦ ?_)
-    rw [Complex.norm_exp_ofReal_mul_I]
+  set F : ℝ → ℂ := FourierTransform.fourier f
   have hpi0 : (0 : ℝ) < 2 * Real.pi := by positivity
-  have hre : ∀ x : ℝ, ∫ t, G t * Real.cos (t * x) = (F (x / (2 * Real.pi))).re := by
-    intro x
-    rw [hFe, ← RCLike.re_to_complex, ← integral_re (hFint _)]
-    refine integral_congr_ae (Eventually.of_forall fun v ↦ ?_)
-    simp only [RCLike.re_to_complex, Complex.re_mul_ofReal, Complex.exp_ofReal_mul_I_re]
-    have : -2 * Real.pi * v * (x / (2 * Real.pi)) = -(v * x) := by
-      field_simp
-    rw [this, Real.cos_neg, mul_comm]
-  have hFr : ∀ ξ : ℝ, F ξ = ((∫ s, G s * Real.cos (s * (2 * Real.pi * ξ)) : ℝ) : ℂ) := by
-    intro ξ
-    have e : 2 * Real.pi * ξ / (2 * Real.pi) = ξ := by field_simp
-    refine Complex.ext ?_ ?_
-    · rw [Complex.ofReal_re, hre, e]
-    · rw [Complex.ofReal_im, hFe, ← RCLike.im_to_complex, ← integral_im (hFint _)]
-      have him : ∀ v : ℝ,
-          (Complex.exp (↑(-2 * Real.pi * v * ξ) * Complex.I) * (G v : ℂ)).im
-            = Real.sin (-2 * Real.pi * v * ξ) * G v := by
-        intro v
-        rw [Complex.im_mul_ofReal, Complex.exp_ofReal_mul_I_im]
-      simp only [RCLike.im_to_complex, him]
-      have h1 := integral_neg_eq_self
-        (fun v : ℝ ↦ Real.sin (-2 * Real.pi * v * ξ) * G v) volume
-      have h2 : ∀ v : ℝ, Real.sin (-2 * Real.pi * -v * ξ) * G (-v)
-          = -(Real.sin (-2 * Real.pi * v * ξ) * G v) := by
-        intro v
-        rw [heven, show -2 * Real.pi * -v * ξ = -(-2 * Real.pi * v * ξ) by ring, Real.sin_neg,
-          neg_mul]
-      simp only [h2, integral_neg] at h1
-      linarith
+  have hFr : ∀ ξ : ℝ, F ξ = ((∫ s, G s * Real.cos (s * (2 * Real.pi * ξ)) : ℝ) : ℂ) :=
+    fourier_ofReal_eq_integral_cos hint heven
   set T : ℝ → ℝ := fun t ↦ ∫ s, G s * Real.cos (s * t)
-  have hTF : ∀ t, T t = (F (t / (2 * Real.pi))).re := hre
+  have hTF : ∀ t, T t = (F (t / (2 * Real.pi))).re := fun t ↦ by
+    rw [hFr, Complex.ofReal_re, mul_div_cancel₀ t hpi0.ne']
   have hFcont : Continuous F :=
     VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
       (by exact continuous_inner) hfi
@@ -379,31 +381,19 @@ theorem exists_integral_rieszKernel_sq_bounds (h : S.IsLaplace I) (hm : 1 ≤ fi
     rw [mul_assoc]
     exact mul_le_of_le_one_left (mul_self_nonneg _) (pow_le_one₀ (h01 _).1 (h01 _).2)
 
-/-- **Proposition 5.7.** For `ε > 0` there are `R₀` and `C₁` such that for all `ξ ∈ M` and `L ≥ 1`
-there is `f ∈ E_L` with `‖f‖₂ = 1`, `∫_{M ∖ B(ξ, R₀/√L)} |f|² < ε`, and, for every measurable `A`,
-`∫_A |f|² ≤ C₁ vol(A ∩ B(ξ, R₀/√L)) / vol(B(ξ, R₀/√L)) + ε`. The constants do not depend on `ξ`, `L`
-and `f`. -/
-theorem proposition57 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {ε : ℝ} (hε : 0 < ε) :
-    ∃ R₀ C₁ : ℝ, 0 < R₀ ∧ 0 < C₁ ∧ ∀ (ξ : M) (Λ : ℝ), 1 ≤ Λ → ∃ f ∈ S.E Λ,
+/-- The concentrated functions of Proposition 5.7: the Riesz kernels of index `m + 5`,
+`m = dim M`, divided by their norms, with their decay away from the centre. -/
+private theorem exists_normalized_rieszKernel (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) :
+    ∃ C₂ : ℝ, 0 < C₂ ∧ ∀ (ξ : M) (Λ : ℝ), 1 ≤ Λ → ∃ f ∈ S.E Λ,
       ∫ x, f x ^ 2 ∂riemannianVolume I M = 1 ∧
-      ∫ x in (Metric.ball ξ (R₀ / Λ))ᶜ, f x ^ 2 ∂riemannianVolume I M < ε ∧
-      ∀ A : Set M, MeasurableSet A → ∫ x in A, f x ^ 2 ∂riemannianVolume I M ≤
-        C₁ * ((riemannianVolume I M).real (A ∩ Metric.ball ξ (R₀ / Λ)) /
-          (riemannianVolume I M).real (Metric.ball ξ (R₀ / Λ))) + ε := by
-  have hl := h.isLocalized hm
+      ∀ z, f z ^ 2 ≤
+        C₂ * (Λ ^ finrank ℝ E / (1 + Λ * dist z ξ) ^ (2 * (finrank ℝ E + 1))) := by
   set m := finrank ℝ E
   set j := m + 1
   set N := j + 4
   obtain ⟨C₃, hC₃, hdec⟩ := exists_abs_rieszKernel_le h (N := N) (j := j) le_rfl
-  obtain ⟨c, C, hc, -, hbd⟩ := exists_integral_rieszKernel_sq_bounds h hm N
-  obtain ⟨C₄, hC₄, htail⟩ := hl.exists_integral_decay_le (N := 2 * j) (by omega)
-  obtain ⟨Cv, hCv, hvol⟩ := hl.exists_volume_le
-  obtain ⟨cv, hcv, hlow⟩ := hl.exists_le_volume
-  set C₂ : ℝ := C₃ ^ 2 / c with hC₂
-  have hC₂0 : 0 < C₂ := by positivity
-  set R₀ : ℝ := C₂ * C₄ / ε + 1 with hR₀
-  have hR₀0 : 0 < R₀ := by positivity
-  refine ⟨R₀, C₂ * Cv * R₀ ^ m, hR₀0, by positivity, fun ξ Λ hΛ ↦ ?_⟩
+  obtain ⟨c, _, hc, -, hbd⟩ := exists_integral_rieszKernel_sq_bounds h hm N
+  refine ⟨C₃ ^ 2 / c, by positivity, fun ξ Λ hΛ ↦ ?_⟩
   have hΛ0 : 0 < Λ := by linarith
   set I₂ : ℝ := ∫ z, rieszKernel S N Λ z ξ ^ 2 ∂riemannianVolume I M with hI₂
   have hI₂l : c * Λ ^ m ≤ I₂ := (hbd Λ hΛ ξ).1
@@ -419,20 +409,45 @@ theorem proposition57 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {ε : ℝ} 
     rw [hf]
     simp only
     rw [mul_pow, inv_pow, Real.sq_sqrt hI₂0.le, inv_mul_eq_div]
+  refine ⟨f, hfE, ?_, fun z ↦ ?_⟩
+  · simp only [hfsq]
+    rw [integral_div, ← hI₂, div_self hI₂0.ne']
+  have : 0 < (1 + Λ * dist z ξ) ^ j :=
+    pow_pos (add_pos_of_pos_of_nonneg one_pos (mul_nonneg hΛ0.le dist_nonneg)) _
+  have h1 : rieszKernel S N Λ z ξ ^ 2 ≤ (C₃ * Λ ^ m / (1 + Λ * dist z ξ) ^ j) ^ 2 := by
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hdec Λ hΛ z ξ) 2
+  rw [hfsq]
+  refine (div_le_div₀ (sq_nonneg _) h1 (by positivity) hI₂l).trans_eq ?_
+  rw [mul_comm 2 j, pow_mul]
+  field_simp
+
+/-- **Proposition 5.7.** For `ε > 0` there are `R₀` and `C₁` such that for all `ξ ∈ M` and `L ≥ 1`
+there is `f ∈ E_L` with `‖f‖₂ = 1`, `∫_{M ∖ B(ξ, R₀/√L)} |f|² < ε`, and, for every measurable `A`,
+`∫_A |f|² ≤ C₁ vol(A ∩ B(ξ, R₀/√L)) / vol(B(ξ, R₀/√L)) + ε`. The constants do not depend on `ξ`, `L`
+and `f`. -/
+theorem proposition57 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {ε : ℝ} (hε : 0 < ε) :
+    ∃ R₀ C₁ : ℝ, 0 < R₀ ∧ 0 < C₁ ∧ ∀ (ξ : M) (Λ : ℝ), 1 ≤ Λ → ∃ f ∈ S.E Λ,
+      ∫ x, f x ^ 2 ∂riemannianVolume I M = 1 ∧
+      ∫ x in (Metric.ball ξ (R₀ / Λ))ᶜ, f x ^ 2 ∂riemannianVolume I M < ε ∧
+      ∀ A : Set M, MeasurableSet A → ∫ x in A, f x ^ 2 ∂riemannianVolume I M ≤
+        C₁ * ((riemannianVolume I M).real (A ∩ Metric.ball ξ (R₀ / Λ)) /
+          (riemannianVolume I M).real (Metric.ball ξ (R₀ / Λ))) + ε := by
+  have hl := h.isLocalized hm
+  set m := finrank ℝ E
+  set j := m + 1
+  obtain ⟨C₂, hC₂0, hf⟩ := exists_normalized_rieszKernel h hm
+  obtain ⟨C₄, hC₄, htail⟩ := hl.exists_integral_decay_le (N := 2 * j) (by omega)
+  obtain ⟨Cv, hCv, hvol⟩ := hl.exists_volume_le
+  obtain ⟨cv, hcv, hlow⟩ := hl.exists_le_volume
+  set R₀ : ℝ := C₂ * C₄ / ε + 1 with hR₀
+  have hR₀0 : 0 < R₀ := by positivity
+  refine ⟨R₀, C₂ * Cv * R₀ ^ m, hR₀0, by positivity, fun ξ Λ hΛ ↦ ?_⟩
+  have hΛ0 : 0 < Λ := by linarith
+  obtain ⟨f, hfE, hf1, hfdec⟩ := hf ξ Λ hΛ
   have hfcont : Continuous fun z ↦ f z ^ 2 := (S.continuous_of_mem_E hfE).pow 2
   have hfint : Integrable (fun z ↦ f z ^ 2) (riemannianVolume I M) :=
     BL.integrable_of_continuous_compact hfcont
-  have hfdec : ∀ z, f z ^ 2 ≤ C₂ * (Λ ^ m / (1 + Λ * dist z ξ) ^ (2 * j)) := by
-    intro z
-    have : 0 < (1 + Λ * dist z ξ) ^ j :=
-      pow_pos (add_pos_of_pos_of_nonneg one_pos (mul_nonneg hΛ0.le dist_nonneg)) _
-    have h1 : rieszKernel S N Λ z ξ ^ 2 ≤ (C₃ * Λ ^ m / (1 + Λ * dist z ξ) ^ j) ^ 2 := by
-      rw [← sq_abs]
-      exact pow_le_pow_left₀ (abs_nonneg _) (hdec Λ hΛ z ξ) 2
-    rw [hfsq]
-    refine (div_le_div₀ (sq_nonneg _) h1 (by positivity) hI₂l).trans_eq ?_
-    rw [mul_comm 2 j, pow_mul, hC₂]
-    field_simp
   have htailf : ∫ x in (Metric.ball ξ (R₀ / Λ))ᶜ, f x ^ 2 ∂riemannianVolume I M < ε := by
     have hset : (Metric.ball ξ (R₀ / Λ))ᶜ = {z | R₀ / Λ ≤ dist z ξ} := by
       ext z
@@ -455,48 +470,46 @@ theorem proposition57 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {ε : ℝ} 
       rw [hR₀]
       field_simp
     linarith
-  refine ⟨f, hfE, ?_, htailf, fun A _ ↦ ?_⟩
-  · simp only [hfsq]
-    rw [integral_div, ← hI₂, div_self hI₂0.ne']
-  · set B := Metric.ball ξ (R₀ / Λ)
-    have hVB : 0 < (riemannianVolume I M).real B := by
-      have hr : 0 < min (R₀ / Λ) 1 := lt_min (div_pos hR₀0 hΛ0) one_pos
-      refine lt_of_lt_of_le (mul_pos hcv (pow_pos hr m))
-        ((hlow _ hr (min_le_right _ _) ξ).trans ?_)
-      exact measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))
-    have hsplit := integral_inter_add_sdiff (μ := riemannianVolume I M) (s := A)
-      (t := B) (f := fun z ↦ f z ^ 2) measurableSet_ball hfint.integrableOn
-    have hdiff : ∫ x in A \ B, f x ^ 2 ∂riemannianVolume I M ≤ ε := by
-      refine le_trans ?_ htailf.le
-      exact setIntegral_mono_set hfint.integrableOn
-        (Eventually.of_forall fun _ ↦ sq_nonneg _)
-        (Eventually.of_forall fun _ hx ↦ hx.2)
-    have hbound : ∀ z, f z ^ 2 ≤ C₂ * Λ ^ m := fun z ↦
-      (hfdec z).trans (mul_le_mul_of_nonneg_left (div_le_self (by positivity)
-        (one_le_pow₀ (le_add_of_nonneg_right (mul_nonneg hΛ0.le dist_nonneg)))) hC₂0.le)
-    have hinter : ∫ x in A ∩ B, f x ^ 2 ∂riemannianVolume I M ≤
-        C₂ * Λ ^ m * (riemannianVolume I M).real (A ∩ B) := by
-      refine (setIntegral_mono hfint.integrableOn (integrable_const (C₂ * Λ ^ m)).integrableOn
-        hbound).trans_eq ?_
-      rw [setIntegral_const, smul_eq_mul, mul_comm]
-    have hΛB : Λ ^ m * (riemannianVolume I M).real B ≤ Cv * R₀ ^ m := by
-      refine (mul_le_mul_of_nonneg_left (hvol _ (div_pos hR₀0 hΛ0) ξ)
-        (pow_nonneg hΛ0.le m)).trans_eq ?_
-      rw [div_pow]
-      field_simp
-    have hmain : C₂ * Λ ^ m * (riemannianVolume I M).real (A ∩ B) ≤
-        C₂ * Cv * R₀ ^ m *
-          ((riemannianVolume I M).real (A ∩ B) / (riemannianVolume I M).real B) := by
-      rw [mul_div_assoc', le_div_iff₀ hVB]
-      calc C₂ * Λ ^ m * (riemannianVolume I M).real (A ∩ B) * (riemannianVolume I M).real B
-          = C₂ * (Λ ^ m * (riemannianVolume I M).real B) *
-              (riemannianVolume I M).real (A ∩ B) := by ring
-        _ ≤ C₂ * (Cv * R₀ ^ m) * (riemannianVolume I M).real (A ∩ B) :=
-            mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hΛB hC₂0.le)
-              measureReal_nonneg
-        _ = _ := by ring
-    rw [← hsplit]
-    exact add_le_add (hinter.trans hmain) hdiff
+  refine ⟨f, hfE, hf1, htailf, fun A _ ↦ ?_⟩
+  set B := Metric.ball ξ (R₀ / Λ)
+  have hVB : 0 < (riemannianVolume I M).real B := by
+    have hr : 0 < min (R₀ / Λ) 1 := lt_min (div_pos hR₀0 hΛ0) one_pos
+    refine lt_of_lt_of_le (mul_pos hcv (pow_pos hr m))
+      ((hlow _ hr (min_le_right _ _) ξ).trans ?_)
+    exact measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))
+  have hsplit := integral_inter_add_sdiff (μ := riemannianVolume I M) (s := A)
+    (t := B) (f := fun z ↦ f z ^ 2) measurableSet_ball hfint.integrableOn
+  have hdiff : ∫ x in A \ B, f x ^ 2 ∂riemannianVolume I M ≤ ε := by
+    refine le_trans ?_ htailf.le
+    exact setIntegral_mono_set hfint.integrableOn
+      (Eventually.of_forall fun _ ↦ sq_nonneg _)
+      (Eventually.of_forall fun _ hx ↦ hx.2)
+  have hbound : ∀ z, f z ^ 2 ≤ C₂ * Λ ^ m := fun z ↦
+    (hfdec z).trans (mul_le_mul_of_nonneg_left (div_le_self (by positivity)
+      (one_le_pow₀ (le_add_of_nonneg_right (mul_nonneg hΛ0.le dist_nonneg)))) hC₂0.le)
+  have hinter : ∫ x in A ∩ B, f x ^ 2 ∂riemannianVolume I M ≤
+      C₂ * Λ ^ m * (riemannianVolume I M).real (A ∩ B) := by
+    refine (setIntegral_mono hfint.integrableOn (integrable_const (C₂ * Λ ^ m)).integrableOn
+      hbound).trans_eq ?_
+    rw [setIntegral_const, smul_eq_mul, mul_comm]
+  have hΛB : Λ ^ m * (riemannianVolume I M).real B ≤ Cv * R₀ ^ m := by
+    refine (mul_le_mul_of_nonneg_left (hvol _ (div_pos hR₀0 hΛ0) ξ)
+      (pow_nonneg hΛ0.le m)).trans_eq ?_
+    rw [div_pow]
+    field_simp
+  have hmain : C₂ * Λ ^ m * (riemannianVolume I M).real (A ∩ B) ≤
+      C₂ * Cv * R₀ ^ m *
+        ((riemannianVolume I M).real (A ∩ B) / (riemannianVolume I M).real B) := by
+    rw [mul_div_assoc', le_div_iff₀ hVB]
+    calc C₂ * Λ ^ m * (riemannianVolume I M).real (A ∩ B) * (riemannianVolume I M).real B
+        = C₂ * (Λ ^ m * (riemannianVolume I M).real B) *
+            (riemannianVolume I M).real (A ∩ B) := by ring
+      _ ≤ C₂ * (Cv * R₀ ^ m) * (riemannianVolume I M).real (A ∩ B) :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hΛB hC₂0.le)
+            measureReal_nonneg
+      _ = _ := by ring
+  rw [← hsplit]
+  exact add_le_add (hinter.trans hmain) hdiff
 
 /-- **Proposition 5.8.** A Logvinenko–Sereda sequence is relatively dense. -/
 theorem proposition58 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ → Set M}

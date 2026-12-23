@@ -13,3 +13,6 @@ Depends on `BL.Kernel`, `BL.Multiplier`, `BL.Estimates`, `BL.Manifold.Localized`
 5. `proposition57`. Let `j = m+1`, `N = j+4`, `f(z) = S_N(z,ξ)/‖S_N(·,ξ)‖₂ ∈ S.E Λ`. By 3, 4: `f(z)² ≤ C₂Λ^m/(1+Λd(z,ξ))^{2j}`. `BL…exists_integral_decay_le` with exponent `2j > m`: `∫_{d ≥ R/Λ}f² ≤ C₂C/(1+R)^{2j-m}`, `< ε` for `R = R₀` large, uniformly in `ξ, Λ`.
    (The paper computes this integral with the distribution function.) Third property: `∫_Af² ≤ ∫_{A∩B}f² + ε`, `B = B(ξ,R₀/Λ)`; `f² ≤ C₂Λ^m` and `V(B) ≤ C(R₀/Λ)^m`, so `∫_{A∩B}f² ≤ C₂Λ^mV(A∩B) ≤ C₂CR₀^mV(A∩B)/V(B)`. `C₁ = C₂CR₀^m` depends on `ε` through `R₀`.
 6. `proposition58`. Let `C` be the constant of L–S, `ε = 1/(2C)`, `R₀, C₁` from 5. For `ξ, Λ`: `1 = ∫f² ≤ C∫_{A_L}f² ≤ CC₁V(A_L∩B)/V(B) + 1/2`. So the quotient is `≥ 1/(2CC₁)`, with `r = R₀`.
+* The decay of the Fourier transform (`exists_norm_fourier_le`) follows from Mathlib's `Real.one_add_pow_mul_norm_fourier_le`; `fourier_ofReal_eq_integral_cos` identifies the transform
+  of an even function with its cosine transform, and `exists_cos_representation` inverts it.
+* `proposition57` uses `exists_normalized_rieszKernel`, the normalized kernels with their decay.

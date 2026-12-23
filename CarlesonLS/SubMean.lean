@@ -58,6 +58,128 @@ private theorem setIntegral_cylinder_mono (F : Finset S.ι) (a : S.ι → ℝ) {
       |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).integrableOn
     (ae_of_all _ fun w ↦ sq_nonneg _) (ae_of_all _ hB)
 
+omit [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The choice of the point in the proof of the submean value inequality: a maximum `(w₀, s₀)` of
+`δⁿ u²`, where `δ` is the distance to the boundary of the cylinder. Around it, on the cylinder of
+radius `d/2`, `d = δ (w₀, s₀)`, the function `u` is bounded by `2ⁿ |u s₀ w₀|`. -/
+private theorem exists_point_bounded_around [ProperSpace M] {u : ℝ → M → ℝ}
+    (hu : Continuous fun p : ℝ × M ↦ u p.1 p.2) {n : ℕ} (hn : n ≠ 0) {z : M} {t ρ : ℝ}
+    (hρ : 0 < ρ) (h0 : u t z ≠ 0) :
+    ∃ (w₀ : M) (s₀ d : ℝ), 0 < d ∧ dist z w₀ + d ≤ ρ ∧ |s₀ - t| + d ≤ ρ ∧ u s₀ w₀ ≠ 0 ∧
+      ρ ^ n * u t z ^ 2 ≤ d ^ n * |u s₀ w₀| ^ 2 ∧
+      ∀ w s, dist w₀ w ≤ d / 2 → |s - s₀| ≤ d / 2 → |u s w| ≤ 2 ^ n * |u s₀ w₀| := by
+  set δ : M × ℝ → ℝ := fun q ↦ ρ - max (dist z q.1) |q.2 - t| with hδ
+  set K : Set (M × ℝ) := Metric.closedBall z ρ ×ˢ Set.Icc (t - ρ) (t + ρ)
+  have hKc : IsCompact K := (isCompact_closedBall z ρ).prod isCompact_Icc
+  have hzt : (z, t) ∈ K :=
+    ⟨Metric.mem_closedBall_self hρ.le, by linarith, by linarith⟩
+  have huc : Continuous fun q : M × ℝ ↦ u q.2 q.1 := hu.comp continuous_swap
+  have hgc : Continuous fun q : M × ℝ ↦ δ q ^ n * u q.2 q.1 ^ 2 := by
+    have : Continuous δ := continuous_const.sub
+      ((continuous_const.dist continuous_fst).max (continuous_snd.sub continuous_const).abs)
+    exact (this.pow _).mul (huc.pow 2)
+  obtain ⟨q, hqK, hmax⟩ := hKc.exists_isMaxOn ⟨_, hzt⟩ hgc.continuousOn
+  set w₀ := q.1
+  set s₀ := q.2
+  set d := δ q
+  set b := |u s₀ w₀|
+  have hb2 : b ^ 2 = u s₀ w₀ ^ 2 := sq_abs _
+  have hgzt : ρ ^ n * u t z ^ 2 ≤ d ^ n * b ^ 2 := by
+    have h1 := hmax hzt
+    have e : δ (z, t) = ρ := by simp [hδ]
+    simp only [Set.mem_ofPred_eq, e] at h1
+    rwa [hb2]
+  have hd0 : 0 ≤ d := by
+    have h1 : dist z w₀ ≤ ρ := by
+      rw [dist_comm]
+      exact hqK.1
+    have h2 : |s₀ - t| ≤ ρ := abs_le.2 ⟨by linarith [hqK.2.1], by linarith [hqK.2.2]⟩
+    exact sub_nonneg.2 (max_le h1 h2)
+  have hpos : 0 < d ^ n * b ^ 2 :=
+    (mul_pos (pow_pos hρ n) (sq_pos_of_ne_zero h0)).trans_le hgzt
+  have hdpos : 0 < d := by
+    refine lt_of_le_of_ne hd0 fun e ↦ ?_
+    rw [← e, zero_pow hn, zero_mul] at hpos
+    exact lt_irrefl _ hpos
+  have hbne : u s₀ w₀ ≠ 0 := fun e ↦ by
+    simp [b, e] at hpos
+  have : d = ρ - max (dist z w₀) |s₀ - t| := rfl
+  refine ⟨w₀, s₀, d, hdpos, by linarith [le_max_left (dist z w₀) |s₀ - t|],
+    by linarith [le_max_right (dist z w₀) |s₀ - t|], hbne, hgzt, fun w s hw hs ↦ ?_⟩
+  have h1 : dist z w ≤ dist z w₀ + d / 2 :=
+    (dist_triangle z w₀ w).trans (by linarith)
+  have h2 : |s - t| ≤ |s₀ - t| + d / 2 :=
+    (abs_sub_le s s₀ t).trans (by linarith)
+  have h3 : max (dist z w) |s - t| ≤ ρ - d / 2 := by
+    refine max_le (h1.trans ?_) (h2.trans ?_)
+    · linarith [le_max_left (dist z w₀) |s₀ - t|]
+    · linarith [le_max_right (dist z w₀) |s₀ - t|]
+  have h4 : d / 2 ≤ δ (w, s) := by
+    change d / 2 ≤ ρ - max (dist z w) |s - t|
+    linarith
+  have hwK : (w, s) ∈ K := by
+    have h5 : dist z w ≤ ρ := (le_max_left _ _).trans (h3.trans (by linarith))
+    have h6 := abs_le.1 ((le_max_right (dist z w) _).trans (h3.trans (by linarith :
+      ρ - d / 2 ≤ ρ)))
+    refine ⟨?_, by linarith [h6.1], by linarith [h6.2]⟩
+    rw [Metric.mem_closedBall, dist_comm]
+    exact h5
+  have h7 : (d / 2) ^ n * u s w ^ 2 ≤ d ^ n * b ^ 2 := by
+    have h8 := hmax hwK
+    simp only [Set.mem_ofPred_eq] at h8
+    rw [hb2]
+    exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) h4 _)
+      (sq_nonneg _)).trans h8
+  have h9 : u s w ^ 2 ≤ 2 ^ n * b ^ 2 := by
+    rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h7
+    refine le_of_mul_le_mul_left (h7.trans_eq (by ring)) (pow_pos hdpos n)
+  refine abs_le_of_sq_le_sq (h9.trans ?_) (by positivity)
+  rw [mul_pow]
+  refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+  exact le_self_pow₀ (one_le_pow₀ one_le_two) two_ne_zero
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- If `h² ≥ A` on a cylinder of radius `r ≤ 1`, then the integral of `h²` on it is at least
+`A · c rᵐ · 2r`, where `c rᵐ` bounds from below the volume of the balls. -/
+private theorem mul_le_setIntegral_cylinder (F : Finset S.ι) (a : S.ι → ℝ) {c r A s₀ : ℝ} {m : ℕ}
+    {w₀ : M} (hr : 0 < r) (hA : 0 ≤ A)
+    (hv : c * r ^ m ≤ (riemannianVolume I M).real (Metric.ball w₀ r))
+    (hlow : ∀ w s, dist w₀ w ≤ r → |s - s₀| ≤ r → A ≤ ext S F a s w ^ 2) :
+    A * (c * r ^ m) * (2 * r) ≤
+      ∫ s in Set.Ioo (s₀ - r) (s₀ + r), ∫ w in Metric.ball w₀ r, ext S F a s w ^ 2
+        ∂riemannianVolume I M := by
+  have h1 : ∀ s ∈ Set.Ioo (s₀ - r) (s₀ + r), A * (c * r ^ m) ≤
+      ∫ w in Metric.ball w₀ r, ext S F a s w ^ 2 ∂riemannianVolume I M := by
+    intro s hs
+    have hs' : |s - s₀| ≤ r := abs_le.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩
+    have hi : IntegrableOn (fun w ↦ ext S F a s w ^ 2) (Metric.ball w₀ r)
+        (riemannianVolume I M) :=
+      ((continuous_ext S F a).comp (Continuous.prodMk_right s) |>.pow 2
+        |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).integrableOn
+    have h2 := setIntegral_mono_on (integrable_const A).integrableOn hi
+      measurableSet_ball fun w hw ↦ hlow w s (by rw [dist_comm]; exact (Metric.mem_ball.1 hw).le)
+        hs'
+    rw [setIntegral_const, smul_eq_mul, mul_comm] at h2
+    exact (mul_le_mul_of_nonneg_left hv hA).trans h2
+  have hi : IntegrableOn
+      (fun s ↦ ∫ w in Metric.ball w₀ r, ext S F a s w ^ 2 ∂riemannianVolume I M)
+      (Set.Ioo (s₀ - r) (s₀ + r)) := by
+    have h3 : IntegrableOn (fun p : ℝ × M ↦ ext S F a p.1 p.2 ^ 2)
+        (Set.Ioo (s₀ - r) (s₀ + r) ×ˢ Metric.ball w₀ r)
+        (volume.prod (riemannianVolume I M)) :=
+      (((continuous_ext S F a).pow 2).continuousOn.integrableOn_compact
+        (isCompact_Icc.prod isCompact_univ)).mono_set
+        (Set.prod_mono Set.Ioo_subset_Icc_self (Set.subset_univ _))
+    rw [IntegrableOn, ← Measure.prod_restrict] at h3
+    exact h3.integral_prod_left
+  have h4 := setIntegral_mono_on (integrableOn_const (C := A * (c * r ^ m))
+    (by simp)) hi measurableSet_Ioo h1
+  rw [setIntegral_const, smul_eq_mul, Real.volume_real_Ioo_of_le (by linarith)] at h4
+  exact le_trans (le_of_eq (by ring)) h4
+
 /-- **The submean value inequality** for `|h|²` on the cylinder of centre `(z, t)` and radius
 `ρ ≤ 1`, with a constant that depends only on `M`. -/
 theorem exists_sq_ext_le [Nonempty M] (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) :
@@ -85,86 +207,19 @@ theorem exists_sq_ext_le [Nonempty M] (h : S.IsLaplace I) (hm : 1 ≤ finrank �
     have hρn : 0 < ρ ^ (m + 1) := pow_pos hρ _
     rw [div_mul_eq_mul_div, le_div_iff₀ hρn, inv_mul_eq_div, le_div_iff₀ hc'0]
     linarith
-  set δ : M × ℝ → ℝ := fun q ↦ ρ - max (dist z q.1) |q.2 - t| with hδ
-  set K : Set (M × ℝ) := Metric.closedBall z ρ ×ˢ Set.Icc (t - ρ) (t + ρ)
-  have hKc : IsCompact K := (isCompact_closedBall z ρ).prod isCompact_Icc
-  have hzt : (z, t) ∈ K :=
-    ⟨Metric.mem_closedBall_self hρ.le, by linarith, by linarith⟩
-  have huc : Continuous fun q : M × ℝ ↦ u q.2 q.1 :=
-    (continuous_ext S F a).comp continuous_swap
-  have hgc : Continuous fun q : M × ℝ ↦ δ q ^ (m + 1) * u q.2 q.1 ^ 2 := by
-    have : Continuous δ := continuous_const.sub
-      ((continuous_const.dist continuous_fst).max (continuous_snd.sub continuous_const).abs)
-    exact (this.pow _).mul (huc.pow 2)
-  obtain ⟨q, hqK, hmax⟩ := hKc.exists_isMaxOn ⟨_, hzt⟩ hgc.continuousOn
-  set w₀ := q.1
-  set s₀ := q.2
-  set d := δ q
+  by_cases h0 : u t z = 0
+  · simpa [h0] using hJ0
+  obtain ⟨w₀, s₀, d, hdpos, hzd, htd, hune, hgzt, hbound⟩ := exists_point_bounded_around
+    (u := u) (continuous_ext S F a) (Nat.succ_ne_zero m) hρ h0
   set b := |u s₀ w₀|
-  have hb2 : b ^ 2 = u s₀ w₀ ^ 2 := sq_abs _
-  have hgzt : ρ ^ (m + 1) * u t z ^ 2 ≤ d ^ (m + 1) * b ^ 2 := by
-    have h1 := hmax hzt
-    have e : δ (z, t) = ρ := by simp [hδ]
-    simp only [Set.mem_ofPred_eq, e] at h1
-    rwa [hb2]
-  have hd0 : 0 ≤ d := by
-    have h1 : dist z w₀ ≤ ρ := by
-      rw [dist_comm]
-      exact hqK.1
-    have h2 : |s₀ - t| ≤ ρ := abs_le.2 ⟨by linarith [hqK.2.1], by linarith [hqK.2.2]⟩
-    exact sub_nonneg.2 (max_le h1 h2)
-  have hdρ : d ≤ ρ :=
-    sub_le_self _ (le_max_of_le_left dist_nonneg)
-  rcases eq_or_lt_of_le (mul_nonneg (pow_nonneg hd0 (m + 1)) (sq_nonneg b)) with h0 | hpos
-  · have h1 : ρ ^ (m + 1) * u t z ^ 2 ≤ 0 := hgzt.trans_eq h0.symm
-    exact (mul_nonpos_of_nonneg_of_nonpos hc'0.le h1).trans hJ0
-  have hdpos : 0 < d := by
-    refine lt_of_le_of_ne hd0 fun e ↦ ?_
-    rw [← e, zero_pow (Nat.succ_ne_zero m), zero_mul] at hpos
-    exact lt_irrefl _ hpos
-  have hbpos : 0 < b := by
-    refine lt_of_le_of_ne (abs_nonneg _) fun e ↦ ?_
-    rw [← e, zero_pow two_ne_zero, mul_zero] at hpos
-    exact lt_irrefl _ hpos
-  have hbound : ∀ w s, dist w₀ w ≤ d / 2 → |s - s₀| ≤ d / 2 → |u s w| ≤ 2 ^ (m + 1) * b := by
-    intro w s hw hs
-    have h1 : dist z w ≤ dist z w₀ + d / 2 :=
-      (dist_triangle z w₀ w).trans (by linarith)
-    have h2 : |s - t| ≤ |s₀ - t| + d / 2 :=
-      (abs_sub_le s s₀ t).trans (by linarith)
-    have : d = ρ - max (dist z w₀) |s₀ - t| := rfl
-    have h3 : max (dist z w) |s - t| ≤ ρ - d / 2 := by
-      refine max_le (h1.trans ?_) (h2.trans ?_)
-      · linarith [le_max_left (dist z w₀) |s₀ - t|]
-      · linarith [le_max_right (dist z w₀) |s₀ - t|]
-    have h4 : d / 2 ≤ δ (w, s) := by
-      change d / 2 ≤ ρ - max (dist z w) |s - t|
-      linarith
-    have hwK : (w, s) ∈ K := by
-      have h5 : dist z w ≤ ρ := (le_max_left _ _).trans (h3.trans (by linarith))
-      have h6 := abs_le.1 ((le_max_right (dist z w) _).trans (h3.trans (by linarith :
-        ρ - d / 2 ≤ ρ)))
-      refine ⟨?_, by linarith [h6.1], by linarith [h6.2]⟩
-      rw [Metric.mem_closedBall, dist_comm]
-      exact h5
-    have h7 : (d / 2) ^ (m + 1) * u s w ^ 2 ≤ d ^ (m + 1) * b ^ 2 := by
-      have h8 := hmax hwK
-      simp only [Set.mem_ofPred_eq] at h8
-      rw [hb2]
-      exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by positivity) h4 _)
-        (sq_nonneg _)).trans h8
-    have h9 : u s w ^ 2 ≤ 2 ^ (m + 1) * b ^ 2 := by
-      rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (by positivity)] at h7
-      refine le_of_mul_le_mul_left (h7.trans_eq (by ring)) (pow_pos hdpos (m + 1))
-    refine abs_le_of_sq_le_sq (h9.trans ?_) (by positivity)
-    rw [mul_pow]
-    refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-    exact le_self_pow₀ (one_le_pow₀ one_le_two) two_ne_zero
+  have hbpos : 0 < b := abs_pos.2 hune
+  have hdρ : d ≤ ρ := by linarith [dist_nonneg (x := z) (y := w₀)]
   set r := κ₁ * d with hr
   have hr0 : 0 < r := mul_pos hκ₁0 hdpos
   have hκ₁1 : κ₁ ≤ 1 := by linarith
   have hrd : r ≤ d := mul_le_of_le_one_left hdpos.le hκ₁1
   have hr1 : r ≤ 1 := hrd.trans (hdρ.trans hρ1)
+  -- `u² ≥ b² / 4` on the small cylinder, by the Lipschitz estimate
   have hlow : ∀ w s, dist w₀ w ≤ r → |s - s₀| ≤ r → b ^ 2 / 4 ≤ u s w ^ 2 := by
     intro w s hw hs
     have hrκ : r ≤ κ * (d / 2) := by
@@ -195,45 +250,12 @@ theorem exists_sq_ext_le [Nonempty M] (h : S.IsLaplace I) (hm : 1 ≤ finrank �
   have hsub : Metric.ball w₀ r ⊆ Metric.ball z ρ := by
     intro w hw
     rw [Metric.mem_ball, dist_comm] at hw ⊢
-    have h1 : dist z w₀ ≤ ρ - d := by
-      have : d = ρ - max (dist z w₀) |s₀ - t| := rfl
-      linarith [le_max_left (dist z w₀) |s₀ - t|]
     linarith [dist_triangle z w₀ w]
   have hsubI : Set.Ioo (s₀ - r) (s₀ + r) ⊆ Set.Ioo (t - ρ) (t + ρ) := by
-    have h1 : |s₀ - t| ≤ ρ - d := by
-      have : d = ρ - max (dist z w₀) |s₀ - t| := rfl
-      linarith [le_max_right (dist z w₀) |s₀ - t|]
-    have h2 := abs_le.1 h1
+    have h2 := abs_le.1 (le_sub_iff_add_le.2 htd)
     exact Set.Ioo_subset_Ioo (by linarith [h2.1]) (by linarith [h2.2])
-  have hsmall : b ^ 2 / 4 * (c * r ^ m) * (2 * r) ≤
-      ∫ s in Set.Ioo (s₀ - r) (s₀ + r), ∫ w in Metric.ball w₀ r, u s w ^ 2
-        ∂riemannianVolume I M := by
-    have h1 : ∀ s ∈ Set.Ioo (s₀ - r) (s₀ + r), b ^ 2 / 4 * (c * r ^ m) ≤
-        ∫ w in Metric.ball w₀ r, u s w ^ 2 ∂riemannianVolume I M := by
-      intro s hs
-      have hs' : |s - s₀| ≤ r := abs_le.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩
-      have hi : IntegrableOn (fun w ↦ u s w ^ 2) (Metric.ball w₀ r) (riemannianVolume I M) :=
-        ((continuous_ext S F a).comp (Continuous.prodMk_right s) |>.pow 2
-          |>.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)).integrableOn
-      have h2 := setIntegral_mono_on (integrable_const (b ^ 2 / 4)).integrableOn hi
-        measurableSet_ball fun w hw ↦ hlow w s (by rw [dist_comm]; exact (Metric.mem_ball.1 hw).le)
-          hs'
-      rw [setIntegral_const, smul_eq_mul, mul_comm] at h2
-      exact (mul_le_mul_of_nonneg_left (hv r hr0 hr1 w₀) (by positivity)).trans h2
-    have hi : IntegrableOn (fun s ↦ ∫ w in Metric.ball w₀ r, u s w ^ 2 ∂riemannianVolume I M)
-        (Set.Ioo (s₀ - r) (s₀ + r)) := by
-      have h3 : IntegrableOn (fun p : ℝ × M ↦ u p.1 p.2 ^ 2)
-          (Set.Ioo (s₀ - r) (s₀ + r) ×ˢ Metric.ball w₀ r)
-          (volume.prod (riemannianVolume I M)) :=
-        (((continuous_ext S F a).pow 2).continuousOn.integrableOn_compact
-          (isCompact_Icc.prod isCompact_univ)).mono_set
-          (Set.prod_mono Set.Ioo_subset_Icc_self (Set.subset_univ _))
-      rw [IntegrableOn, ← Measure.prod_restrict] at h3
-      exact h3.integral_prod_left
-    have h4 := setIntegral_mono_on (integrableOn_const (C := b ^ 2 / 4 * (c * r ^ m))
-      (by simp)) hi measurableSet_Ioo h1
-    rw [setIntegral_const, smul_eq_mul, Real.volume_real_Ioo_of_le (by linarith)] at h4
-    exact le_trans (le_of_eq (by ring)) h4
+  have hsmall := mul_le_setIntegral_cylinder (I := I) F a (A := b ^ 2 / 4) hr0 (by positivity)
+    (hv r hr0 hr1 w₀) hlow
   have hbig := hsmall.trans (setIntegral_cylinder_mono (I := I) F a hsubI
     Set.Ioo_subset_Icc_self hsub)
   have e : b ^ 2 / 4 * (c * r ^ m) * (2 * r) = c' * (d ^ (m + 1) * b ^ 2) := by
@@ -367,70 +389,87 @@ theorem proposition34 [Nonempty M] (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E
   rwa [Real.sqrt_mul (by positivity), Real.sqrt_mul (by positivity),
     Real.sqrt_mul (by positivity), Real.sqrt_sq hΛ0.le] at h4
 
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- The spectral gap: the positive frequencies are bounded from below. -/
+private theorem exists_pos_le_lam : ∃ s₁ : ℝ, 0 < s₁ ∧ ∀ i, 0 < S.lam i → s₁ ≤ S.lam i := by
+  set F₀ := (S.idx 1).filter (fun i ↦ 0 < S.lam i)
+  have hne : (insert 1 (F₀.image S.lam)).Nonempty := Finset.insert_nonempty _ _
+  refine ⟨(insert 1 (F₀.image S.lam)).min' hne, ?_, fun i hi ↦ ?_⟩
+  · rw [Finset.lt_min'_iff]
+    intro x hx
+    rcases Finset.mem_insert.1 hx with rfl | hx
+    · exact one_pos
+    · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hx
+      exact (Finset.mem_filter.1 hi).2
+  · rcases le_or_gt (S.lam i) 1 with h1 | h1
+    · exact Finset.min'_le _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _
+        (Finset.mem_filter.2 ⟨S.mem_idx.2 h1, hi⟩)))
+    · exact (Finset.min'_le _ _ (Finset.mem_insert_self _ _)).trans h1.le
+
+omit [IsRiemannianManifold I M] in
+/-- An eigenfunction with `Δ u = -σ² u` is orthogonal to the `φ_i` of other frequencies. -/
+private theorem coef_eq_zero_of_lam_ne (h : S.IsLaplace I) {u : M → ℝ}
+    (hu : ContMDiff I 𝓘(ℝ) ∞ u) {σ : ℝ} (hσ0 : 0 ≤ σ)
+    (heig : ∀ x, laplaceBeltrami I u x = -σ ^ 2 * u x) {i : S.ι} (hi : S.lam i ≠ σ) :
+    S.coef u i = 0 := by
+  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
+  have hg := integral_mul_laplaceBeltrami_right_eq_left (I := I) (f := u) (g := S.φ i)
+    (hu.of_le h2) (HasCompactSupport.of_compactSpace _) ((h.contMDiff i).of_le h2)
+  have hL : (fun y ↦ u y * laplaceBeltrami I (S.φ i) y) =
+      fun y ↦ -S.lam i ^ 2 * (u y * S.φ i y) := by
+    funext y
+    rw [h.laplaceBeltrami_eq]
+    ring
+  have hR : (fun y ↦ laplaceBeltrami I u y * S.φ i y) =
+      fun y ↦ -σ ^ 2 * (u y * S.φ i y) := by
+    funext y
+    rw [heig]
+    ring
+  rw [hL, hR, integral_const_mul, integral_const_mul] at hg
+  have hmul : (S.lam i ^ 2 - σ ^ 2) * S.coef u i = 0 := by
+    unfold BL.SpectralSystem.coef
+    linear_combination -hg
+  refine (mul_eq_zero.1 hmul).resolve_left fun h0 ↦ hi ?_
+  exact (sq_eq_sq₀ (S.lam_nonneg i) hσ0).1 (sub_eq_zero.1 h0)
+
+omit [IsRiemannianManifold I M] in
+/-- The functions of `E_0` have vanishing gradient. -/
+private theorem mgradient_eq_zero_of_mem_E_zero (h : S.IsLaplace I) {u : M → ℝ}
+    (hu : ContMDiff I 𝓘(ℝ) ∞ u) (huE : u ∈ S.E 0) (x : M) : mgradient I u x = 0 := by
+  have hint : ∫ y, ‖mgradient I u y‖ ^ 2 ∂riemannianVolume I M = 0 := by
+    rw [h.integral_norm_mgradient_sq huE]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    have : S.lam i = 0 := le_antisymm (S.mem_idx.1 hi) (S.lam_nonneg i)
+    rw [this]
+    ring
+  have h1 : (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
+  have hc : Continuous fun y ↦ ‖mgradient I u y‖ ^ 2 :=
+    (continuous_norm_mgradient (I := I) (hu.of_le h1)).pow 2
+  have hae := (integral_eq_zero_iff_of_nonneg (fun y ↦ sq_nonneg ‖mgradient I u y‖)
+    (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1 hint
+  have h0 := (hc.ae_eq_iff_eq (riemannianVolume I M) continuous_const).1 hae
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (congrFun h0 x))
+
 /-- **Corollary 3.3** (Bernstein's inequality for an eigenfunction): `‖∇u‖_∞ ≤ C √l ‖u‖_∞` if
 `Δ u = -l u`. -/
 theorem corollary33 (h : S.IsLaplace I) : ∃ C : ℝ, 0 < C ∧ ∀ (u : M → ℝ) (l : ℝ),
     ContMDiff I 𝓘(ℝ) ∞ u → 0 ≤ l → (∀ x, laplaceBeltrami I u x = -l * u x) →
       ∀ B : ℝ, (∀ x, |u x| ≤ B) → ∀ x, ‖mgradient I u x‖ ≤ C * √l * B := by
   obtain ⟨C₁, hC₁, hgrad⟩ := exists_energy_le (I := I) h
-  set F₀ := (S.idx 1).filter (fun i ↦ 0 < S.lam i)
-  obtain ⟨s₁, hs₁0, hs₁⟩ : ∃ s₁ : ℝ, 0 < s₁ ∧ ∀ i, 0 < S.lam i → s₁ ≤ S.lam i := by
-    have hne : (insert 1 (F₀.image S.lam)).Nonempty := Finset.insert_nonempty _ _
-    refine ⟨(insert 1 (F₀.image S.lam)).min' hne, ?_, fun i hi ↦ ?_⟩
-    · rw [Finset.lt_min'_iff]
-      intro x hx
-      rcases Finset.mem_insert.1 hx with rfl | hx
-      · exact one_pos
-      · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hx
-        exact (Finset.mem_filter.1 hi).2
-    · rcases le_or_gt (S.lam i) 1 with h1 | h1
-      · exact Finset.min'_le _ _ (Finset.mem_insert_of_mem (Finset.mem_image_of_mem _
-          (Finset.mem_filter.2 ⟨S.mem_idx.2 h1, hi⟩)))
-      · exact (Finset.min'_le _ _ (Finset.mem_insert_self _ _)).trans h1.le
+  obtain ⟨s₁, hs₁0, hs₁⟩ := exists_pos_le_lam (S := S)
   refine ⟨C₁ * Real.exp 1 * (1 + 1 / s₁), by positivity, fun u l hu hl heig B hB x ↦ ?_⟩
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB x)
   set σ := √l
   have hσ0 : 0 ≤ σ := Real.sqrt_nonneg _
   have hσl : σ ^ 2 = l := Real.sq_sqrt hl
+  have heig' : ∀ y, laplaceBeltrami I u y = -σ ^ 2 * u y := fun y ↦ by rw [heig, hσl]
   have huE : u ∈ S.E σ := by
     rw [h.E_eq]
-    exact Submodule.subset_span ⟨hu, σ, hσ0, le_rfl, fun y ↦ by rw [heig, hσl]⟩
-  have hcoef (i : S.ι) (hi : S.lam i ≠ σ) : S.coef u i = 0 := by
-    have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-    have hg := integral_mul_laplaceBeltrami_right_eq_left (I := I) (f := u) (g := S.φ i)
-      (hu.of_le h2) (HasCompactSupport.of_compactSpace _) ((h.contMDiff i).of_le h2)
-    have hL : (fun y ↦ u y * laplaceBeltrami I (S.φ i) y) =
-        fun y ↦ -S.lam i ^ 2 * (u y * S.φ i y) := by
-      funext y
-      rw [h.laplaceBeltrami_eq]
-      ring
-    have hR : (fun y ↦ laplaceBeltrami I u y * S.φ i y) =
-        fun y ↦ -σ ^ 2 * (u y * S.φ i y) := by
-      funext y
-      rw [heig, hσl]
-      ring
-    rw [hL, hR, integral_const_mul, integral_const_mul] at hg
-    have hmul : (S.lam i ^ 2 - σ ^ 2) * S.coef u i = 0 := by
-      unfold BL.SpectralSystem.coef
-      linear_combination -hg
-    refine (mul_eq_zero.1 hmul).resolve_left fun h0 ↦ hi ?_
-    exact (sq_eq_sq₀ (S.lam_nonneg i) hσ0).1 (sub_eq_zero.1 h0)
+    exact Submodule.subset_span ⟨hu, σ, hσ0, le_rfl, heig'⟩
+  have hcoef (i : S.ι) (hi : S.lam i ≠ σ) : S.coef u i = 0 :=
+    coef_eq_zero_of_lam_ne h hu hσ0 heig' hi
   rcases hσ0.eq_or_lt with hσz | hσpos
-  · have hint : ∫ y, ‖mgradient I u y‖ ^ 2 ∂riemannianVolume I M = 0 := by
-      rw [h.integral_norm_mgradient_sq huE]
-      refine Finset.sum_eq_zero fun i hi ↦ ?_
-      have : S.lam i = 0 :=
-        le_antisymm ((S.mem_idx.1 hi).trans hσz.ge) (S.lam_nonneg i)
-      rw [this]
-      ring
-    have h1 : (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-    have hc : Continuous fun y ↦ ‖mgradient I u y‖ ^ 2 :=
-      (continuous_norm_mgradient (I := I) (hu.of_le h1)).pow 2
-    have hae := (integral_eq_zero_iff_of_nonneg (fun y ↦ sq_nonneg ‖mgradient I u y‖)
-      (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1 hint
-    have h0 := (hc.ae_eq_iff_eq (riemannianVolume I M) continuous_const).1 hae
-    have h2 : ‖mgradient I u x‖ = 0 := pow_eq_zero_iff two_ne_zero |>.1 (congrFun h0 x)
-    rw [h2]
+  · rw [mgradient_eq_zero_of_mem_E_zero h hu (hσz ▸ huE), norm_zero]
     positivity
   by_cases hzero : ∀ i ∈ S.idx σ, S.coef u i = 0
   · have e : u = fun _ ↦ 0 := funext fun y ↦ by

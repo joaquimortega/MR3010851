@@ -31,3 +31,5 @@ For `ρ > 1` apply the case `ρ = 1`; and `1/min(ρ,1) ≤ (1+ρ)/ρ`.
 * Constants: `D = C₀ + c` (`C₀` of M02, `c` a bound of `b'`, `b''` for a `ContDiffBump` `b`), `c₂ = 2C₀ + 2C₀² + 2c² + 2c`, `A₀ = 2K + 8D² + c₂ + 1`, `C² = 64D² + A₀`.
 * `∂_s` of `|∇u|²` is taken from `HasDerivAt.norm_sq` for the `T_wM`-valued map `s ↦ ∇u(s)`; the double sum is used only for joint continuity.
 * `exists_abs_ext_sub_le` has `C = 3C₁ + 2C₀`, `κ = κ₀/2`; off the ball `∇v = 0` by `mgradient_eq_zero_of_notMem_tsupport`.
+* `exists_energy_le` is split into `exists_time_cutoff` (the function `θ`), `time_conditions_at_max` (`∂_sQ = 0`, `∂_s²Q ≤ 0`, with Tau Ceti's `deriv_deriv_nonpos_of_isLocalMax`),
+  `energy_le_of_cutoffs` (the case `ρ ≤ 1`) and the reduction of `ρ > 1`.
