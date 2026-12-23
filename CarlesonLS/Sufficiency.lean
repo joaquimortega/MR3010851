@@ -34,13 +34,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 local notation "vol" => riemannianVolume I M
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- `c min(ρ, 1)^m ≤ vol(B(z, ρ))` for every radius `ρ > 0`. -/
+theorem exists_mul_min_pow_le_volume_ball (h : S.IsLocalized (finrank ℝ E)) :
+    ∃ c : ℝ, 0 < c ∧ ∀ ρ : ℝ, 0 < ρ → ∀ z : M,
+      c * min ρ 1 ^ finrank ℝ E ≤ (riemannianVolume I M).real (Metric.ball z ρ) := by
+  obtain ⟨c, hc, hlow⟩ := h.exists_le_volume
+  exact ⟨c, hc, fun ρ hρ z ↦ (hlow _ (lt_min hρ one_pos) (min_le_right _ _) z).trans
+    (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _)))⟩
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
 /-- Two balls of the same radius `ρ ≤ r` have comparable volumes. -/
 theorem exists_volume_ball_le_mul (h : S.IsLocalized (finrank ℝ E)) (r : ℝ) :
     ∃ D : ℝ, 0 < D ∧ ∀ ρ : ℝ, 0 < ρ → ρ ≤ r → ∀ z w : M,
       (riemannianVolume I M).real (Metric.ball w ρ) ≤
         D * (riemannianVolume I M).real (Metric.ball z ρ) := by
   obtain ⟨C, hC, hup⟩ := h.exists_volume_le
-  obtain ⟨c, hc, hlow⟩ := h.exists_le_volume
+  obtain ⟨c, hc, hlow⟩ := exists_mul_min_pow_le_volume_ball h
   set R := max r 1
   have hR1 : 1 ≤ R := le_max_right _ _
   have hR0 : 0 < R := one_pos.trans_le hR1
@@ -48,11 +57,8 @@ theorem exists_volume_ball_le_mul (h : S.IsLocalized (finrank ℝ E)) (r : ℝ) 
   have hmin : ρ / R ≤ min ρ 1 := le_min (div_le_self hρ.le hR1)
     ((div_le_one hR0).2 (hρr.trans (le_max_left _ _)))
   have h1 : c * (ρ / R) ^ finrank ℝ E ≤ (riemannianVolume I M).real (Metric.ball z ρ) :=
-    calc c * (ρ / R) ^ finrank ℝ E ≤ c * min ρ 1 ^ finrank ℝ E :=
-          mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hmin _) hc.le
-      _ ≤ (riemannianVolume I M).real (Metric.ball z (min ρ 1)) :=
-          hlow _ (lt_min hρ one_pos) (min_le_right _ _) z
-      _ ≤ _ := measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hmin _) hc.le).trans
+      (hlow ρ hρ z)
   refine (hup ρ hρ w).trans ?_
   have e : C * ρ ^ finrank ℝ E =
       C * R ^ finrank ℝ E / c * (c * (ρ / R) ^ finrank ℝ E) := by
@@ -65,10 +71,8 @@ omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
 /-- Balls of positive radius have positive volume. -/
 theorem volume_ball_pos (h : S.IsLocalized (finrank ℝ E)) (z : M) {ρ : ℝ} (hρ : 0 < ρ) :
     0 < (riemannianVolume I M).real (Metric.ball z ρ) := by
-  obtain ⟨c, hc, hlow⟩ := h.exists_le_volume
-  have h1 := hlow _ (lt_min hρ one_pos) (min_le_right _ _) z
-  have h2 : 0 < c * min ρ 1 ^ finrank ℝ E := mul_pos hc (pow_pos (lt_min hρ one_pos) _)
-  exact h2.trans_le (h1.trans (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
+  obtain ⟨c, hc, hlow⟩ := exists_mul_min_pow_le_volume_ball h
+  exact (mul_pos hc (pow_pos (lt_min hρ one_pos) _)).trans_le (hlow ρ hρ z)
 
 section Average
 
@@ -174,24 +178,31 @@ private theorem integrable_cylinder {X : Type*} [TopologicalSpace X] [CompactSpa
     (Set.prod_mono Set.Ioo_subset_Icc_self le_rfl)
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The square of the extension, integrated in `s` over `(-ρ, ρ)`, is measurable. -/
+private theorem stronglyMeasurable_timeIntegral {Λ ρ : ℝ} {f : M → ℝ} :
+    StronglyMeasurable fun w ↦ ∫ s in Set.Ioo (-ρ) ρ, harmonicExt S Λ f s w ^ 2 := by
+  have hc : Continuous fun p : ℝ × M ↦ harmonicExt S Λ f p.1 p.2 := continuous_ext S _ _
+  exact (hc.pow 2).stronglyMeasurable.integral_prod_left'
+    (μ := volume.restrict (Set.Ioo (-ρ) ρ))
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The integral of `|h|²` over a cylinder, with the time integration inside. -/
+private theorem setIntegral_cylinder_swap {Λ ρ : ℝ} {f : M → ℝ} (U : Set M) :
+    ∫ s in Set.Ioo (-ρ) ρ, ∫ w in U, harmonicExt S Λ f s w ^ 2 ∂riemannianVolume I M =
+      ∫ w in U, (∫ s in Set.Ioo (-ρ) ρ, harmonicExt S Λ f s w ^ 2) ∂riemannianVolume I M :=
+  integral_integral_swap (integrable_cylinder (ν := (vol).restrict U)
+    (g := fun p : ℝ × M ↦ harmonicExt S Λ f p.1 p.2) (continuous_ext S _ _) ρ)
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
 /-- The set `D` is measurable. -/
 private theorem measurableSet_goodSet {Λ ε ρ : ℝ} {f : M → ℝ} (hf : Continuous f) :
     MeasurableSet (goodSet S Λ ε ρ f) := by
-  have hc : Continuous fun p : ℝ × M ↦ harmonicExt S Λ f p.1 p.2 := continuous_ext S _ _
-  set F : M → ℝ := fun w ↦ ∫ s in Set.Ioo (-ρ) ρ, harmonicExt S Λ f s w ^ 2
-  have hFm : StronglyMeasurable F :=
-    ((hc.pow 2).stronglyMeasurable).integral_prod_left'
-      (μ := volume.restrict (Set.Ioo (-ρ) ρ))
-  have hswap : ∀ z : M, ∫ s in Set.Ioo (-ρ) ρ, ∫ w in Metric.ball z ρ,
-      harmonicExt S Λ f s w ^ 2 ∂riemannianVolume I M =
-      ∫ w in Metric.ball z ρ, F w ∂riemannianVolume I M := fun z ↦
-    integral_integral_swap (integrable_cylinder (ν := (vol).restrict (Metric.ball z ρ)) hc ρ)
   unfold goodSet
-  simp only [hswap]
+  simp only [setIntegral_cylinder_swap]
   refine measurableSet_le (measurable_const.mul (Measurable.mul ?_ ?_))
     (hf.measurable.pow_const 2)
   · exact (measurable_const.mul (measurable_measureReal_ball ρ)).inv
-  · exact (stronglyMeasurable_setIntegral_ball hFm ρ).measurable
+  · exact (stronglyMeasurable_setIntegral_ball stronglyMeasurable_timeIntegral ρ).measurable
 
 /-- The norm of `f` is almost concentrated on `D`. -/
 theorem exists_setIntegral_compl_goodSet_le (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {r : ℝ}
@@ -200,7 +211,7 @@ theorem exists_setIntegral_compl_goodSet_le (h : S.IsLaplace I) (hm : 1 ≤ finr
         C * ε * ∫ x, f x ^ 2 ∂riemannianVolume I M := by
   have hS := h.isLocalized hm
   obtain ⟨D, hD, hcomp⟩ := exists_volume_ball_le_mul hS r
-  obtain ⟨c, hc, hlow⟩ := hS.exists_le_volume
+  obtain ⟨c, hc, hlow⟩ := exists_mul_min_pow_le_volume_ball hS
   refine ⟨D * Real.exp (2 * r), by positivity, fun ε hε Λ hΛ f hf ↦ ?_⟩
   have hΛ0 : 0 < Λ := one_pos.trans_le hΛ
   set ρ := r / Λ with hρdef
@@ -209,24 +220,16 @@ theorem exists_setIntegral_compl_goodSet_le (h : S.IsLaplace I) (hm : 1 ≤ finr
   have hfc : Continuous f := S.continuous_of_mem_E hf
   have hcont : Continuous fun p : ℝ × M ↦ harmonicExt S Λ f p.1 p.2 := continuous_ext S _ _
   set F : M → ℝ := fun w ↦ ∫ s in Set.Ioo (-ρ) ρ, harmonicExt S Λ f s w ^ 2
-  have hFm : StronglyMeasurable F :=
-    ((hcont.pow 2).stronglyMeasurable).integral_prod_left'
-      (μ := volume.restrict (Set.Ioo (-ρ) ρ))
+  have hFm : StronglyMeasurable F := stronglyMeasurable_timeIntegral
   have hF0 : ∀ w, 0 ≤ F w := fun w ↦ integral_nonneg fun s ↦ sq_nonneg _
   have hprod : Integrable (Function.uncurry fun s w ↦ harmonicExt S Λ f s w ^ 2)
       ((volume.restrict (Set.Ioo (-ρ) ρ)).prod (riemannianVolume I M)) :=
     integrable_cylinder (ν := riemannianVolume I M) hcont ρ
   have hFi : Integrable F (riemannianVolume I M) := hprod.integral_prod_right
-  have hswap : ∀ z : M, ∫ s in Set.Ioo (-ρ) ρ, ∫ w in Metric.ball z ρ,
-      harmonicExt S Λ f s w ^ 2 ∂riemannianVolume I M =
-      ∫ w in Metric.ball z ρ, F w ∂riemannianVolume I M := fun z ↦
-    integral_integral_swap (integrable_cylinder (ν := (vol).restrict (Metric.ball z ρ)) hcont ρ)
   have hmin : 0 < min ρ 1 := lt_min hρ one_pos
   have havg := integral_average_ball_le (ν := riemannianVolume I M) hFm hFi hF0
     (ρ := ρ) (D := D) (c := c * min ρ 1 ^ finrank ℝ E) (mul_pos hc (pow_pos hmin _))
-    (fun z ↦ (hlow _ hmin (min_le_right _ _) z).trans
-      (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
-    (fun z w ↦ hcomp ρ hρ hρr z w)
+    (hlow ρ hρ) (fun z w ↦ hcomp ρ hρ hρr z w)
   set Φ : M → ℝ := fun z ↦ ε / (2 * ρ) * (((riemannianVolume I M).real (Metric.ball z ρ))⁻¹ *
     ∫ w in Metric.ball z ρ, F w ∂riemannianVolume I M) with hΦ
   have hΦi : Integrable Φ (riemannianVolume I M) := havg.1.const_mul _
@@ -235,7 +238,7 @@ theorem exists_setIntegral_compl_goodSet_le (h : S.IsLaplace I) (hm : 1 ≤ finr
   have hle : ∀ z ∈ (goodSet S Λ ε ρ f)ᶜ, f z ^ 2 ≤ Φ z := by
     intro z hz
     have hz' := not_le.1 (show ¬ _ ≤ f z ^ 2 from hz)
-    rw [hswap] at hz'
+    rw [setIntegral_cylinder_swap] at hz'
     refine hz'.le.trans_eq ?_
     rw [hΦ]
     dsimp only
@@ -269,6 +272,163 @@ theorem exists_setIntegral_compl_goodSet_le (h : S.IsLaplace I) (hm : 1 ≤ finr
     _ = D * Real.exp (2 * r) * ε * ∫ x, f x ^ 2 ∂riemannianVolume I M := by
         field_simp
 
+section Sublevel
+
+variable {X : Type*} [MeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν] {g : X → ℝ}
+
+/-- If the zeros of `g` are a null set, then the sublevel sets `{|g| ≤ η}` have small measure for
+`η` small. -/
+private theorem exists_measureReal_abs_le_le (hg : Measurable g) (h0 : ν {x | g x = 0} = 0)
+    {δ : ℝ} (hδ : 0 < δ) : ∃ η : ℝ, 0 < η ∧ ν.real {x | |g x| ≤ η} ≤ δ := by
+  set T : ℕ → Set X := fun n ↦ {x | |g x| ≤ 1 / ((n : ℝ) + 1)} with hT
+  have hTm : ∀ n, MeasurableSet (T n) := fun n ↦
+    measurableSet_le (continuous_abs.measurable.comp hg) measurable_const
+  have hTa : Antitone T := fun n n' hnn x hx ↦
+    le_trans (show |g x| ≤ 1 / ((n' : ℝ) + 1) from hx)
+      (one_div_le_one_div_of_le (by positivity) (by simpa using hnn))
+  have hinter : ⋂ n, T n = {x | g x = 0} := by
+    ext x
+    simp only [Set.mem_iInter, hT, Set.mem_ofPred_eq]
+    constructor
+    · intro hx
+      exact abs_nonpos_iff.1 (ge_of_tendsto' tendsto_one_div_add_atTop_nhds_zero_nat hx)
+    · intro hx n
+      rw [hx, abs_zero]
+      positivity
+  have hlim := tendsto_measure_iInter_atTop (μ := ν) (fun n ↦ (hTm n).nullMeasurableSet) hTa
+    ⟨0, measure_ne_top _ _⟩
+  rw [hinter, h0] at hlim
+  obtain ⟨n, hn⟩ := (hlim.eventually_lt_const (ENNReal.ofReal_pos.2 hδ)).exists
+  exact ⟨1 / ((n : ℝ) + 1), by positivity, ENNReal.toReal_le_of_le_ofReal hδ.le hn.le⟩
+
+/-- If `{|g| ≤ η}` has measure at most `δ / 2`, then every set of measure at least `δ` carries at
+least `η² δ / 2` of the integral of `g²`. -/
+private theorem sq_mul_le_setIntegral_sq (hg : Measurable g) {η δ : ℝ} (hη : 0 < η)
+    (hsmall : ν.real {x | |g x| ≤ η} ≤ δ / 2) {A : Set X} (hA : δ ≤ ν.real A)
+    (hi : Integrable (fun x ↦ g x ^ 2) (ν.restrict A)) :
+    η ^ 2 * (δ / 2) ≤ ∫ x in A, g x ^ 2 ∂ν := by
+  have hmeas : MeasurableSet {x | η < |g x|} :=
+    measurableSet_lt measurable_const (continuous_abs.measurable.comp hg)
+  have h1 : δ / 2 ≤ (ν.restrict A).real {x | η < |g x|} := by
+    rw [measureReal_restrict_apply hmeas]
+    have h2 : ν.real A ≤ ν.real ({x | η < |g x|} ∩ A) + ν.real {x | |g x| ≤ η} := by
+      refine (measureReal_mono fun x hx ↦ ?_).trans (measureReal_union_le _ _)
+      rcases lt_or_ge η |g x| with h | h
+      · exact Or.inl ⟨h, hx⟩
+      · exact Or.inr h
+    linarith
+  refine le_trans (mul_le_mul_of_nonneg_left (h1.trans (measureReal_mono fun x hx ↦ ?_))
+    (sq_nonneg η)) (mul_meas_ge_le_integral_of_nonneg
+      (Eventually.of_forall fun x ↦ sq_nonneg (g x)) hi (η ^ 2))
+  change η ^ 2 ≤ g x ^ 2
+  rw [← sq_abs (g x)]
+  exact pow_le_pow_left₀ hη.le (le_of_lt hx) 2
+
+end Sublevel
+
+section Combination
+
+/-- The combination `∑ c_i φ_i` of the eigenfunctions of `E_Λ`. -/
+private noncomputable def combination (S : BL.SpectralSystem M (riemannianVolume I M)) (Λ : ℝ)
+    (c : S.idx Λ → ℝ) (x : M) : ℝ :=
+  ∑ i, c i * S.φ i x
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The combinations are continuous. -/
+private theorem continuous_combination (Λ : ℝ) (c : S.idx Λ → ℝ) :
+    Continuous (combination S Λ c) :=
+  continuous_finsetSum _ fun _ _ ↦ continuous_const.mul (S.continuous_φ _)
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- A combination belongs to `E_Λ`, and the square of its norm is `∑ c_i²`. -/
+private theorem combination_mem_E_and_integral_sq (Λ : ℝ) (c : S.idx Λ → ℝ) :
+    combination S Λ c ∈ S.E Λ ∧
+      ∫ x, combination S Λ c x ^ 2 ∂riemannianVolume I M = ∑ i, c i ^ 2 := by
+  obtain ⟨a, ha, e⟩ : ∃ a : S.ι → ℝ, (∀ i : S.idx Λ, a i = c i) ∧
+      combination S Λ c = fun x ↦ ∑ i ∈ S.idx Λ, a i * S.φ i x := by
+    refine ⟨fun i ↦ if hi : i ∈ S.idx Λ then c ⟨i, hi⟩ else 0, fun i ↦ ?_, ?_⟩
+    · simp [i.property]
+    · funext x
+      rw [← Finset.sum_coe_sort (S.idx Λ)]
+      simp [combination]
+  have hmem : combination S Λ c ∈ S.E Λ := by
+    rw [e]
+    exact S.sum_mem_E a
+  refine ⟨hmem, ?_⟩
+  rw [S.integral_sq_eq_sum hmem, ← Finset.sum_coe_sort (S.idx Λ)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [e, S.coef_sum, ite_eq_left (S.mem_idx.1 i.property), ha]
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The combinations depend on the coefficients in a Lipschitz way, uniformly in the point. -/
+private theorem exists_abs_combination_sub_le (Λ : ℝ) : ∃ K : ℝ, 0 < K ∧
+    ∀ c c' x, |combination S Λ c x - combination S Λ c' x| ≤ K * dist c c' := by
+  obtain ⟨K, hK0, hK⟩ : ∃ K : ℝ, 0 < K ∧ ∀ x, ∑ i : S.idx Λ, |S.φ i x| ≤ K := by
+    have hc : Continuous fun x ↦ ∑ i : S.idx Λ, |S.φ i x| :=
+      continuous_finsetSum _ fun i _ ↦ (S.continuous_φ _).abs
+    obtain ⟨K, hK⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
+    refine ⟨max K 1, lt_max_of_lt_right one_pos, fun x ↦ ?_⟩
+    exact (le_abs_self _).trans ((hK x (Set.mem_univ x)).trans (le_max_left _ _))
+  refine ⟨K, hK0, fun c c' x ↦ ?_⟩
+  simp only [combination, ← Finset.sum_sub_distrib, ← sub_mul]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  calc ∑ i, |(c i - c' i) * S.φ i x| ≤ ∑ i : S.idx Λ, dist c c' * |S.φ i x| := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rw [abs_mul, ← Real.dist_eq]
+        exact mul_le_mul_of_nonneg_right (dist_le_pi_dist c c' i) (abs_nonneg _)
+    _ ≤ K * dist c c' := by
+        rw [← Finset.mul_sum, mul_comm K]
+        exact mul_le_mul_of_nonneg_left (hK x) dist_nonneg
+
+omit [Nonempty M] in
+/-- The sublevel sets of the normalised functions of `E_Λ` are uniformly small. -/
+private theorem exists_uniform_sublevel (h : S.IsLaplace I) (Λ : ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η : ℝ, 0 < η ∧ ∀ c ∈ Metric.sphere (0 : S.idx Λ → ℝ) 1,
+      (riemannianVolume I M).real {x | |combination S Λ c x| ≤ η} ≤ δ := by
+  obtain ⟨K, hK0, hdiff⟩ := exists_abs_combination_sub_le (S := S) Λ
+  refine (isCompact_sphere (0 : S.idx Λ → ℝ) 1).induction_on
+    (p := fun s ↦ ∃ η : ℝ, 0 < η ∧ ∀ c ∈ s,
+      (riemannianVolume I M).real {x | |combination S Λ c x| ≤ η} ≤ δ)
+    ⟨1, one_pos, by simp⟩ ?_ ?_ ?_
+  · rintro s t hst ⟨η, hη, ht⟩
+    exact ⟨η, hη, fun c hc ↦ ht c (hst hc)⟩
+  · rintro s t ⟨η, hη, hs⟩ ⟨η', hη', ht⟩
+    refine ⟨min η η', lt_min hη hη', fun c hc ↦ ?_⟩
+    rcases hc with hc | hc
+    · exact (measureReal_mono (Set.ofPred_subset_ofPred.2
+        fun x hx ↦ le_trans hx (min_le_left _ _))).trans (hs c hc)
+    · exact (measureReal_mono (Set.ofPred_subset_ofPred.2
+        fun x hx ↦ le_trans hx (min_le_right _ _))).trans (ht c hc)
+  · intro c hc
+    have hc0 : combination S Λ c ≠ 0 := by
+      intro h0
+      have h1 := (combination_mem_E_and_integral_sq (S := S) Λ c).2
+      simp only [h0, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+        integral_zero] at h1
+      have h2 : c = 0 := by
+        funext i
+        have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg (c i)).1 h1.symm i
+          (Finset.mem_univ _)
+        exact pow_eq_zero_iff two_ne_zero |>.1 this
+      rw [h2, mem_sphere_zero_iff_norm, norm_zero] at hc
+      exact zero_ne_one hc
+    have hnull := volume_zeros_of_mem h (combination_mem_E_and_integral_sq Λ c).1 hc0
+    obtain ⟨η, hη0, hη⟩ := exists_measureReal_abs_le_le
+      (continuous_combination Λ c).measurable hnull hδ
+    refine ⟨Metric.ball c (η / 2 / K), mem_nhdsWithin_of_mem_nhds
+      (Metric.ball_mem_nhds _ (by positivity)), η / 2, half_pos hη0, fun c' hc' ↦ ?_⟩
+    refine (measureReal_mono fun x hx ↦ ?_).trans hη
+    have hd : K * dist c c' ≤ η / 2 := by
+      rw [mul_comm, ← le_div_iff₀ hK0, dist_comm]
+      exact (Metric.mem_ball.1 hc').le
+    have h1 := (hdiff c c' x).trans hd
+    have h2 := abs_sub_abs_le_abs_sub (combination S Λ c x) (combination S Λ c' x)
+    have h3 : |combination S Λ c' x| ≤ η / 2 := hx
+    change |combination S Λ c x| ≤ η
+    linarith
+
+end Combination
+
 omit [Nonempty M] in
 /-- The inequality of Proposition 5.11 for bounded `L`: sets of measure at least `δ` control the
 norm in the finite dimensional space `E_{L₀}`. -/
@@ -276,125 +436,20 @@ theorem exists_integral_le_of_measure_ge (h : S.IsLaplace I) (Λ₀ : ℝ) {δ :
     ∃ C : ℝ, 0 < C ∧ ∀ f ∈ S.E Λ₀, ∀ A : Set M,
       δ ≤ (riemannianVolume I M).real A →
         ∫ x, f x ^ 2 ∂riemannianVolume I M ≤ C * ∫ x in A, f x ^ 2 ∂riemannianVolume I M := by
-  set B : (S.idx Λ₀ → ℝ) → M → ℝ := fun c x ↦ ∑ i, c i * S.φ i x with hB
-  have hBc : ∀ c, Continuous (B c) := fun c ↦
-    continuous_finsetSum _ fun i _ ↦ continuous_const.mul (S.continuous_φ _)
-  obtain ⟨K, hK0, hK⟩ : ∃ K : ℝ, 0 < K ∧ ∀ x, ∑ i : S.idx Λ₀, |S.φ i x| ≤ K := by
-    have hc : Continuous fun x ↦ ∑ i : S.idx Λ₀, |S.φ i x| :=
-      continuous_finsetSum _ fun i _ ↦ (S.continuous_φ _).abs
-    obtain ⟨K, hK⟩ := isCompact_univ.exists_bound_of_continuousOn hc.continuousOn
-    refine ⟨max K 1, lt_max_of_lt_right one_pos, fun x ↦ ?_⟩
-    exact (le_abs_self _).trans ((hK x (Set.mem_univ x)).trans (le_max_left _ _))
-  have hdiff : ∀ c c' x, |B c x - B c' x| ≤ K * dist c c' := by
-    intro c c' x
-    simp only [hB, ← Finset.sum_sub_distrib, ← sub_mul]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ i, |(c i - c' i) * S.φ i x| ≤ ∑ i : S.idx Λ₀, dist c c' * |S.φ i x| := by
-          refine Finset.sum_le_sum fun i _ ↦ ?_
-          rw [abs_mul, ← Real.dist_eq]
-          exact mul_le_mul_of_nonneg_right (dist_le_pi_dist c c' i) (abs_nonneg _)
-      _ ≤ K * dist c c' := by
-          rw [← Finset.mul_sum, mul_comm K]
-          exact mul_le_mul_of_nonneg_left (hK x) dist_nonneg
-  -- the coefficients and the norm of the combinations
-  have hsum : ∀ c : S.idx Λ₀ → ℝ, ∃ a : S.ι → ℝ, (∀ i : S.idx Λ₀, a i = c i) ∧
-      B c = fun x ↦ ∑ i ∈ S.idx Λ₀, a i * S.φ i x := by
-    intro c
-    refine ⟨fun i ↦ if hi : i ∈ S.idx Λ₀ then c ⟨i, hi⟩ else 0, fun i ↦ ?_, ?_⟩
-    · simp [i.property]
-    · funext x
-      rw [← Finset.sum_coe_sort (S.idx Λ₀)]
-      simp [hB]
-  have hmem : ∀ c, B c ∈ S.E Λ₀ := by
-    intro c
-    obtain ⟨a, -, e⟩ := hsum c
-    rw [e]
-    exact S.sum_mem_E a
-  have hnorm : ∀ c, ∫ x, B c x ^ 2 ∂vol = ∑ i, c i ^ 2 := by
-    intro c
-    obtain ⟨a, ha, e⟩ := hsum c
-    rw [S.integral_sq_eq_sum (hmem c), ← Finset.sum_coe_sort (S.idx Λ₀)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [e, S.coef_sum, ite_eq_left (S.mem_idx.1 i.property), ha]
-  -- uniform smallness of the sublevel sets on the unit sphere
-  have hunif : ∃ η : ℝ, 0 < η ∧ ∀ c ∈ Metric.sphere (0 : S.idx Λ₀ → ℝ) 1,
-      (riemannianVolume I M).real {x | |B c x| ≤ η} ≤ δ / 2 := by
-    refine (isCompact_sphere (0 : S.idx Λ₀ → ℝ) 1).induction_on
-      (p := fun s ↦ ∃ η : ℝ, 0 < η ∧ ∀ c ∈ s, (riemannianVolume I M).real {x | |B c x| ≤ η} ≤ δ / 2)
-      ⟨1, one_pos, by simp⟩ ?_ ?_ ?_
-    · rintro s t hst ⟨η, hη, ht⟩
-      exact ⟨η, hη, fun c hc ↦ ht c (hst hc)⟩
-    · rintro s t ⟨η, hη, hs⟩ ⟨η', hη', ht⟩
-      refine ⟨min η η', lt_min hη hη', fun c hc ↦ ?_⟩
-      rcases hc with hc | hc
-      · exact (measureReal_mono (Set.ofPred_subset_ofPred.2
-          fun x hx ↦ le_trans hx (min_le_left _ _))).trans (hs c hc)
-      · exact (measureReal_mono (Set.ofPred_subset_ofPred.2
-          fun x hx ↦ le_trans hx (min_le_right _ _))).trans (ht c hc)
-    · intro c hc
-      have hc0 : B c ≠ 0 := by
-        intro h0
-        have h1 := hnorm c
-        simp only [h0, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-          integral_zero] at h1
-        have h2 : c = 0 := by
-          funext i
-          have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg (c i)).1 h1.symm i
-            (Finset.mem_univ _)
-          exact pow_eq_zero_iff two_ne_zero |>.1 this
-        rw [h2, mem_sphere_zero_iff_norm, norm_zero] at hc
-        exact zero_ne_one hc
-      have hnull := volume_zeros_of_mem h (hmem c) hc0
-      set T : ℕ → Set M := fun n ↦ {x | |B c x| ≤ 1 / ((n : ℝ) + 1)} with hT
-      have hTm : ∀ n, MeasurableSet (T n) := fun n ↦
-        (isClosed_le (hBc c).abs continuous_const).measurableSet
-      have hTa : Antitone T := fun n n' hnn x hx ↦
-        le_trans (show |B c x| ≤ 1 / ((n' : ℝ) + 1) from hx)
-          (one_div_le_one_div_of_le (by positivity) (by simpa using hnn))
-      have hinter : ⋂ n, T n = {x | B c x = 0} := by
-        ext x
-        simp only [Set.mem_iInter, hT, Set.mem_ofPred_eq]
-        constructor
-        · intro hx
-          have h0 : |B c x| ≤ 0 :=
-            ge_of_tendsto' tendsto_one_div_add_atTop_nhds_zero_nat hx
-          exact abs_nonpos_iff.1 h0
-        · intro hx n
-          rw [hx, abs_zero]
-          positivity
-      have hlim := tendsto_measure_iInter_atTop (μ := vol) (fun n ↦ (hTm n).nullMeasurableSet) hTa
-        ⟨0, measure_ne_top _ _⟩
-      rw [hinter, hnull] at hlim
-      obtain ⟨n, hn⟩ := (hlim.eventually_lt_const
-        (ENNReal.ofReal_pos.2 (half_pos hδ))).exists
-      set η : ℝ := 1 / ((n : ℝ) + 1)
-      have hη0 : 0 < η := by positivity
-      refine ⟨Metric.ball c (η / 2 / K), mem_nhdsWithin_of_mem_nhds
-        (Metric.ball_mem_nhds _ (by positivity)), η / 2, half_pos hη0, fun c' hc' ↦ ?_⟩
-      have hsub : {x | |B c' x| ≤ η / 2} ⊆ T n := by
-        intro x hx
-        have hd : K * dist c c' ≤ η / 2 := by
-          rw [mul_comm, ← le_div_iff₀ hK0, dist_comm]
-          exact (Metric.mem_ball.1 hc').le
-        have h1 := (hdiff c c' x).trans hd
-        have h2 := abs_sub_abs_le_abs_sub (B c x) (B c' x)
-        have h3 : |B c' x| ≤ η / 2 := hx
-        change |B c x| ≤ η
-        linarith
-      refine (measureReal_mono hsub).trans ?_
-      exact ENNReal.toReal_le_of_le_ofReal (half_pos hδ).le hn.le
-  obtain ⟨η, hη, hunif⟩ := hunif
+  obtain ⟨η, hη, hunif⟩ := exists_uniform_sublevel h Λ₀ (half_pos hδ)
   set N : ℝ := (S.idx Λ₀).card + 1 with hN
   refine ⟨2 * N / (η ^ 2 * δ), by positivity, fun f hf A hA ↦ ?_⟩
   set c : S.idx Λ₀ → ℝ := fun i ↦ S.coef f i
+  set B := combination S Λ₀ with hB
   have hfc : f = B c := by
     funext x
     rw [S.eq_sum_coef hf x, ← Finset.sum_coe_sort (S.idx Λ₀)]
+    rfl
   rcases eq_or_ne c 0 with h0 | h0
   · have : f = 0 := by
       rw [hfc, h0]
       funext x
-      simp [hB]
+      simp [hB, combination]
     simp [this]
   have hn : 0 < ‖c‖ := norm_pos_iff.2 h0
   set u : S.idx Λ₀ → ℝ := ‖c‖⁻¹ • c with hu
@@ -403,31 +458,14 @@ theorem exists_integral_le_of_measure_ge (h : S.IsLaplace I) (Λ₀ : ℝ) {δ :
   have hfu : f = fun x ↦ ‖c‖ * B u x := by
     rw [hfc]
     funext x
-    simp only [hB, hu, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+    simp only [hB, combination, hu, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by field_simp
-  have hmeas : MeasurableSet {x | η < |B u x|} :=
-    (isOpen_lt continuous_const (hBc u).abs).measurableSet
-  have h1 : δ / 2 ≤ ((vol).restrict A).real {x | η < |B u x|} := by
-    rw [measureReal_restrict_apply hmeas]
-    have h2 : (vol).real A ≤ (vol).real ({x | η < |B u x|} ∩ A) + (vol).real {x | |B u x| ≤ η} := by
-      refine (measureReal_mono fun x hx ↦ ?_).trans (measureReal_union_le _ _)
-      rcases lt_or_ge η |B u x| with h | h
-      · exact Or.inl ⟨h, hx⟩
-      · exact Or.inr h
-    have h3 := hunif u hus
-    linarith
-  have hu2 : Integrable (fun x ↦ B u x ^ 2) ((vol).restrict A) :=
-    BL.integrable_of_continuous_compact ((hBc u).pow 2)
-  have h4 : η ^ 2 * (δ / 2) ≤ ∫ x in A, B u x ^ 2 ∂vol := by
-    refine le_trans (mul_le_mul_of_nonneg_left (h1.trans (measureReal_mono fun x hx ↦ ?_))
-      (sq_nonneg η)) (mul_meas_ge_le_integral_of_nonneg
-        (Eventually.of_forall fun x ↦ sq_nonneg (B u x)) hu2 (η ^ 2))
-    change η ^ 2 ≤ B u x ^ 2
-    rw [← sq_abs (B u x)]
-    exact pow_le_pow_left₀ hη.le (le_of_lt hx) 2
+  have h4 : η ^ 2 * (δ / 2) ≤ ∫ x in A, B u x ^ 2 ∂vol :=
+    sq_mul_le_setIntegral_sq (continuous_combination Λ₀ u).measurable hη (hunif u hus) hA
+      (BL.integrable_of_continuous_compact ((continuous_combination Λ₀ u).pow 2))
   have h5 : ∫ x, f x ^ 2 ∂vol ≤ ‖c‖ ^ 2 * N := by
     have h6 : ∫ x, B u x ^ 2 ∂vol ≤ N := by
-      rw [hnorm u]
+      rw [hB, (combination_mem_E_and_integral_sq Λ₀ u).2]
       have h8 : ∀ i, u i ^ 2 ≤ 1 := by
         intro i
         have h9 := norm_le_pi_norm u i
@@ -456,7 +494,7 @@ theorem proposition511 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ �
   have hε0 : 0 < ε := by positivity
   obtain ⟨Λ₀, C₂, hΛ₀, hC₂, hloc⟩ := exists_local_estimate h hm hr hε0 hρ₀
   obtain ⟨D, _, hcomp⟩ := exists_volume_ball_le_mul hS r
-  obtain ⟨c, hc, hlow⟩ := hS.exists_le_volume
+  obtain ⟨c, hc, hlow⟩ := exists_mul_min_pow_le_volume_ball hS
   have hΛ₀0 : 0 < Λ₀ := one_pos.trans_le hΛ₀
   set δ' := ρ₀ * (c * min (r / Λ₀) 1 ^ finrank ℝ E)
   have hmin₀ : 0 < min (r / Λ₀) 1 := lt_min (div_pos hr hΛ₀0) one_pos
@@ -481,8 +519,7 @@ theorem proposition511 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ �
         min_le_min (div_le_div_of_nonneg_left hr.le hΛ0 hlt.le) le_rfl
       have h1 : c * min (r / Λ₀) 1 ^ finrank ℝ E ≤ (riemannianVolume I M).real (Metric.ball z ρ) :=
         (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hmin₀.le hmin _) hc.le).trans
-          ((hlow _ (lt_min hρ0 one_pos) (min_le_right _ _) z).trans
-            (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
+          (hlow ρ hρ0 z)
       exact (mul_le_mul_of_nonneg_left h1 hρ₀.le).trans
         ((hdensV z).trans (measureReal_mono Set.inter_subset_left))
     exact (hbdd f (S.E_mono hlt.le hf) (A L) hmeas).trans
@@ -501,9 +538,7 @@ theorem proposition511 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ �
     have hmin : 0 < min ρ 1 := lt_min hρ0 one_pos
     have havg := integral_average_ball_le (ν := vol) hFm hFi hF0
       (ρ := ρ) (D := D) (c := c * min ρ 1 ^ finrank ℝ E) (mul_pos hc (pow_pos hmin _))
-      (fun z ↦ (hlow _ hmin (min_le_right _ _) z).trans
-        (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
-      (fun z w ↦ hcomp ρ hρ0 (div_le_self hr.le hΛ) z w)
+      (hlow ρ hρ0) (fun z w ↦ hcomp ρ hρ0 (div_le_self hr.le hΛ) z w)
     have hpt : ∀ w ∈ G, f w ^ 2 ≤ C₂ * (((riemannianVolume I M).real (Metric.ball w ρ))⁻¹ *
         ∫ x in Metric.ball w ρ, F x ∂vol) := by
       intro w hw

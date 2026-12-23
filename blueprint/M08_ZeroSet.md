@@ -23,3 +23,6 @@ Depends on: Mathlib, `TauCeti.Geometry.Euclidean.Volume.Measure`. `X = Euclidean
 * M08.3: the Haar measure property of `μH[m]` (Mathlib `isAddHaarMeasure_hausdorffMeasure`) replaces the comparison through `ι → ℝ`;
   Tau Ceti is not needed there. No case distinction `m = 0`.
 * M08.4: the measures `τ_n` on `K` are the images of the normalised measures on `ℝ^m` by a measurable retraction onto `K`.
+* Quality pass: `not_tendsto_setIntegral` is assembled from the private `normalizedMeasure` (the measure
+  `χ_B w dx / ∫_B w`) and its lemmas, `tendsto_average_sq_of_tendsto` (from `F_n` to `F₀`) and
+  `not_tendsto_integral_sq_of_measure_ball_le` (the weak limit).

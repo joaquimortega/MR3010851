@@ -5,8 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CarlesonLS.AdaptedChart
-public import CarlesonLS.SubMean
 public import CarlesonLS.BlowUp.Steps
 
 /-!
@@ -89,10 +87,9 @@ private theorem false_of_seq (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {ε 
       (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E) ⊕ Unit)) 8) (Metric.ball 0 c.R) := by
     intro X hX
     rw [mem_ball_zero_iff] at hX ⊢
-    refine lt_of_le_of_lt ((norm_add_le _ _).trans (add_le_add_right ?_ _))
-      ((hx n).trans (by linarith [c.R_pos]))
-    rw [norm_smul, Real.norm_of_nonneg (hρ n).le, mul_comm]
-    exact mul_le_mul_of_nonneg_right (by linarith [BlowUp.norm_spatial_le X]) (hρ n).le
+    refine (BlowUp.norm_add_smul_le (x n) (hρ n).le (T := 16)
+      (by linarith [BlowUp.norm_spatial_le X])).trans_lt ?_
+    linarith [hx n, c.R_pos]
   have hharm : InnerProductSpace.HarmonicOnNhd G₀ (Metric.ball 0 8) :=
     BlowUp.harmonicOnNhd_of_tendsto_rescaled h c (fun n ↦ S.idx (Λ (σ n)))
       (fun n ↦ S.coef (f (σ n))) (fun n ↦ |f (σ n) (c.Θ (x (σ n)))|⁻¹)

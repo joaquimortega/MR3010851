@@ -217,6 +217,7 @@ end Flat
 
 variable {ι : Type*} [Fintype ι]
 
+/-- The derivative of a smooth function vanishes at almost every zero of the function. -/
 private lemma ae_fderiv_eq_zero {Ω : Set (EuclideanSpace ℝ ι)} (hΩ : IsOpen Ω)
     {u : EuclideanSpace ℝ ι → ℝ} (hu : ContDiffOn ℝ ∞ u Ω) :
     ∀ᵐ x, x ∈ Ω → u x = 0 → fderiv ℝ u x = 0 := by
@@ -262,6 +263,7 @@ private noncomputable def partials [DecidableEq ι] (u : EuclideanSpace ℝ ι �
   | [] => u
   | i :: l => fun y ↦ fderiv ℝ (partials u l) y (EuclideanSpace.single i 1)
 
+/-- The iterated partial derivatives of a smooth function are smooth. -/
 private lemma contDiffOn_partials [DecidableEq ι] {Ω : Set (EuclideanSpace ℝ ι)}
     (hΩ : IsOpen Ω) {u : EuclideanSpace ℝ ι → ℝ} (hu : ContDiffOn ℝ ∞ u Ω) (l : List ι) :
     ContDiffOn ℝ ∞ (partials u l) Ω := by
@@ -270,6 +272,7 @@ private lemma contDiffOn_partials [DecidableEq ι] {Ω : Set (EuclideanSpace ℝ
   | cons i l ih => exact (ih.fderiv_of_isOpen hΩ (by simp)).clm_apply contDiffOn_const
 
 omit [Fintype ι] in
+/-- Differentiating first in the direction `i` amounts to appending `i` to the list. -/
 private lemma partials_append [DecidableEq ι] (u : EuclideanSpace ℝ ι → ℝ) (l : List ι) (i : ι) :
     partials u (l ++ [i]) =
       partials (fun y ↦ fderiv ℝ u y (EuclideanSpace.single i 1)) l := by
@@ -277,6 +280,7 @@ private lemma partials_append [DecidableEq ι] (u : EuclideanSpace ℝ ι → �
   | nil => rfl
   | cons j l ih => simp only [List.cons_append, partials, ih]
 
+/-- The `k`-th derivative vanishes at `x` if all the partial derivatives of order `k` do. -/
 private lemma iteratedFDeriv_eq_zero_of_partials [DecidableEq ι] {x : EuclideanSpace ℝ ι}
     (k : ℕ) {u : EuclideanSpace ℝ ι → ℝ} (hu : ContDiffAt ℝ ∞ u x)
     (h : ∀ l : List ι, l.length = k → partials u l x = 0) : iteratedFDeriv ℝ k u x = 0 := by
@@ -422,6 +426,201 @@ theorem exists_le_smul_volume {ν : Measure (EuclideanSpace ℝ ι)} {C : ℝ}
         rw [← mul_assoc, ENNReal.mul_inv_cancel hK0 hKt, one_mul]
     _ ≤ K * (c * volume s) := by gcongr
 
+/-! ### The normalised measures `w dx` on a set -/
+
+section Weighted
+
+variable {X : Type*} [MeasurableSpace X] {ν : Measure X} {B : Set X} {w : X → ℝ}
+
+/-- The measure `χ_B w dν`, divided by its total mass. -/
+private noncomputable def normalizedMeasure (ν : Measure X) (B : Set X) (w : X → ℝ) : Measure X :=
+  (ENNReal.ofReal (∫ x in B, w x ∂ν))⁻¹ •
+    (ν.restrict B).withDensity fun x ↦ ENNReal.ofReal (w x)
+
+/-- The normalised measure is a probability measure if the mass of `χ_B w dν` is positive. -/
+private lemma isProbabilityMeasure_normalizedMeasure (hw : IntegrableOn w B ν)
+    (hw0 : ∀ᵐ x ∂ν.restrict B, 0 ≤ w x) (hpos : 0 < ∫ x in B, w x ∂ν) :
+    IsProbabilityMeasure (normalizedMeasure ν B w) := by
+  constructor
+  rw [normalizedMeasure, smul_apply, withDensity_apply _ MeasurableSet.univ,
+    Measure.restrict_univ, ← ofReal_integral_eq_lintegral_ofReal hw hw0, smul_eq_mul]
+  exact ENNReal.inv_mul_cancel (by simpa using hpos) ENNReal.ofReal_ne_top
+
+/-- Integrals against the normalised measure. -/
+private lemma integral_normalizedMeasure (hw : IntegrableOn w B ν)
+    (hw0 : ∀ᵐ x ∂ν.restrict B, 0 ≤ w x) (g : X → ℝ) :
+    ∫ x, g x ∂normalizedMeasure ν B w = (∫ x in B, w x ∂ν)⁻¹ * ∫ x in B, g x * w x ∂ν := by
+  rw [normalizedMeasure, integral_smul_measure, ENNReal.toReal_inv,
+    ENNReal.toReal_ofReal (integral_nonneg_of_ae hw0), smul_eq_mul,
+    integral_withDensity_eq_integral_toReal_smul₀ hw.aemeasurable.ennreal_ofReal
+      (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [hw0] with x hx
+  rw [ENNReal.toReal_ofReal hx, smul_eq_mul, mul_comm]
+
+/-- If the density is at most `W` on `B` and the total mass at least `c`, then the normalised
+measure is at most `c⁻¹ W ν`. -/
+private lemma normalizedMeasure_apply_le {s : Set X} (hs : MeasurableSet s)
+    {c W : ℝ} (hc : 0 < c) (hcw : c ≤ ∫ x in B, w x ∂ν) (hW : ∀ x ∈ B, w x ≤ W) :
+    normalizedMeasure ν B w s ≤ ENNReal.ofReal c⁻¹ * (ENNReal.ofReal W * ν s) := by
+  rw [normalizedMeasure, smul_apply, smul_eq_mul, withDensity_apply _ hs,
+    Measure.restrict_restrict hs]
+  refine mul_le_mul' ?_ ?_
+  · rw [ENNReal.ofReal_inv_of_pos hc]
+    exact ENNReal.inv_le_inv.2 (ENNReal.ofReal_le_ofReal hcw)
+  refine (setLIntegral_mono (s := s ∩ B) (g := fun _ ↦ ENNReal.ofReal W) measurable_const
+    fun x hx ↦ ENNReal.ofReal_le_ofReal (hW x hx.2)).trans ?_
+  rw [setLIntegral_const]
+  gcongr
+  exact Set.inter_subset_left
+
+/-- The normalised measure is concentrated on `B`. -/
+private lemma normalizedMeasure_compl {K : Set X} (hK : MeasurableSet K) (hBK : B ⊆ K) :
+    normalizedMeasure ν B w Kᶜ = 0 := by
+  have h : ν.restrict B Kᶜ = 0 := by
+    rw [Measure.restrict_apply hK.compl,
+      (Set.disjoint_compl_left_iff_subset.2 hBK).inter_eq, measure_empty]
+  rw [normalizedMeasure, smul_apply, (withDensity_absolutelyContinuous _ _) h, smul_zero]
+
+end Weighted
+
+/-- If `F_n → F₀` uniformly on a compact set `K`, the weights `w_n` on `B_n ⊆ K` have mass at
+least `c > 0` and `∫_{B_n} F_n² w_n → 0`, then the averages of `F₀²` for `w_n` tend to `0`. -/
+private lemma tendsto_average_sq_of_tendsto {X : Type*} [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {ν : Measure X} [IsFiniteMeasureOnCompacts ν]
+    {K : Set X} (hKc : IsCompact K) {c : ℝ} (hc : 0 < c) {B : ℕ → Set X}
+    (hB : ∀ n, MeasurableSet (B n)) (hBK : ∀ n, B n ⊆ K) {w : ℕ → X → ℝ}
+    (hw : ∀ n, ContinuousOn (w n) K) (hw0 : ∀ n, ∀ x ∈ K, 0 ≤ w n x)
+    (hBc : ∀ n, c ≤ ∫ x in B n, w n x ∂ν) {F : ℕ → X → ℝ} {F₀ : X → ℝ}
+    (hF : ∀ n, ContinuousOn (F n) K) (hF₀ : ContinuousOn F₀ K)
+    (hlim : TendstoUniformlyOn F F₀ atTop K)
+    (hT : Tendsto (fun n ↦ ∫ x in B n, F n x ^ 2 * w n x ∂ν) atTop (𝓝 0)) :
+    Tendsto (fun n ↦ (∫ x in B n, w n x ∂ν)⁻¹ * ∫ x in B n, F₀ x ^ 2 * w n x ∂ν) atTop (𝓝 0) := by
+  have hint : ∀ n (f : X → ℝ), ContinuousOn f K →
+      IntegrableOn (fun x ↦ f x * w n x) (B n) ν := fun n f hf ↦
+    ((hf.mul (hw n)).integrableOn_compact' hKc hKc.isClosed.measurableSet).mono_set (hBK n)
+  have hwint : ∀ n, IntegrableOn (w n) (B n) ν := fun n ↦
+    ((hw n).integrableOn_compact' hKc hKc.isClosed.measurableSet).mono_set (hBK n)
+  have hMpos : ∀ n, 0 < ∫ x in B n, w n x ∂ν := fun n ↦ hc.trans_le (hBc n)
+  obtain ⟨S, hS⟩ := hKc.exists_bound_of_continuousOn hF₀
+  have hK0 : K.Nonempty := by
+    rcases (B 0).eq_empty_or_nonempty with h | ⟨x, hx⟩
+    · have := hMpos 0
+      simp [h] at this
+    · exact ⟨x, hBK 0 hx⟩
+  have hS0 : 0 ≤ S := (norm_nonneg _).trans (hS _ hK0.some_mem)
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  set δ := min 1 (ε / 2 / (2 * S + 1))
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  have hδε : δ * (2 * S + 1) ≤ ε / 2 := (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
+  have h1 : ∀ᶠ n in atTop, ∫ x in B n, F n x ^ 2 * w n x ∂ν < c * (ε / 2) :=
+    hT.eventually_lt_const (by positivity)
+  filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hlim δ hδ0] with n hn hu
+  have hsq : ∀ x ∈ K, F₀ x ^ 2 ≤ F n x ^ 2 + ε / 2 := by
+    intro x hx
+    have h2 := (hu x hx).le
+    rw [Real.dist_eq] at h2
+    have h3 : |F₀ x| ≤ S := hS x hx
+    have h4 : |F₀ x + F n x| ≤ 2 * S + 1 := by
+      have h5 : F₀ x + F n x = 2 * F₀ x - (F₀ x - F n x) := by ring
+      rw [h5]
+      refine (abs_sub _ _).trans (add_le_add ?_ (h2.trans (min_le_left _ _)))
+      rw [abs_mul, abs_two]
+      gcongr
+    have h6 : (F₀ x - F n x) * (F₀ x + F n x) ≤ δ * (2 * S + 1) :=
+      (le_abs_self _).trans ((abs_mul _ _).trans_le (mul_le_mul h2 h4 (abs_nonneg _) hδ0.le))
+    linear_combination h6 + hδε
+  have hle : ∫ x in B n, F₀ x ^ 2 * w n x ∂ν ≤
+      (∫ x in B n, F n x ^ 2 * w n x ∂ν) + ε / 2 * ∫ x in B n, w n x ∂ν := by
+    have hFi := hint n (fun x ↦ F n x ^ 2) ((hF n).pow 2)
+    rw [← integral_const_mul, ← integral_add hFi ((hwint n).const_mul _)]
+    refine setIntegral_mono_on (hint n (fun x ↦ F₀ x ^ 2) (hF₀.pow 2))
+      (hFi.add ((hwint n).const_mul _)) (hB n) fun x hx ↦ ?_
+    rw [← add_mul]
+    exact mul_le_mul_of_nonneg_right (hsq x (hBK n hx)) (hw0 n x (hBK n hx))
+  have hnonneg : 0 ≤ ∫ x in B n, F₀ x ^ 2 * w n x ∂ν :=
+    setIntegral_nonneg (hB n) fun x hx ↦ mul_nonneg (sq_nonneg _) (hw0 n x (hBK n hx))
+  rw [Real.dist_0_eq_abs, abs_of_nonneg (mul_nonneg (inv_nonneg.2 (hMpos n).le) hnonneg),
+    inv_mul_lt_iff₀ (hMpos n)]
+  have h8 : c * (ε / 2) ≤ (∫ x in B n, w n x ∂ν) * (ε / 2) := by gcongr; exact hBc n
+  linear_combination hle + hn + h8
+
+/-- **The weak limit argument.** Let `μ_n` be probability measures on a compact set `K` with
+`μ_n(B(a, s)) ≤ C s^m`, and `F₀` continuous on `K` whose zeros in `K` are a null set. Then
+`∫ F₀² dμ_n` does not tend to `0`: a weak limit `τ` would satisfy `F₀ = 0` `τ`-almost everywhere
+and `τ(B(a, s)) ≤ C s^m`. -/
+private lemma not_tendsto_integral_sq_of_measure_ball_le {K : Set (EuclideanSpace ℝ ι)}
+    (hKc : IsCompact K) {μ : ℕ → Measure (EuclideanSpace ℝ ι)} [∀ n, IsProbabilityMeasure (μ n)]
+    (hμK : ∀ n, μ n Kᶜ = 0) {C : ℝ}
+    (hμ : ∀ n a, ∀ s : ℝ, 0 < s → μ n (Metric.ball a s) ≤ ENNReal.ofReal (C * s ^ Fintype.card ι))
+    {F₀ : EuclideanSpace ℝ ι → ℝ} (hF₀ : ContinuousOn F₀ K)
+    (hzero : volume {x ∈ K | F₀ x = 0} = 0) :
+    ¬ Tendsto (fun n ↦ ∫ x, F₀ x ^ 2 ∂μ n) atTop (𝓝 0) := by
+  intro hT
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
+  have hKm : MeasurableSet K := hKc.isClosed.measurableSet
+  have haeK : ∀ n, ∀ᵐ x ∂μ n, x ∈ K := fun n ↦ mem_ae_iff.2 (hμK n)
+  obtain ⟨x₀, hx₀⟩ := (haeK 0).exists
+  set k₀ : K := ⟨x₀, hx₀⟩
+  -- the retraction of the space onto `K`
+  classical
+  set r : EuclideanSpace ℝ ι → K := fun x ↦ if h : x ∈ K then ⟨x, h⟩ else k₀
+  have hr : Measurable r :=
+    Measurable.dite (s := K) (f := fun x : K ↦ x) (g := fun _ ↦ k₀) measurable_id
+      measurable_const hKm
+  have hrK : ∀ x ∈ K, (r x : EuclideanSpace ℝ ι) = x := fun x hx ↦ by simp [r, hx]
+  set τ : ℕ → ProbabilityMeasure K := fun n ↦ ⟨(μ n).map r, inferInstance⟩
+  -- a weakly convergent subsequence
+  obtain ⟨σ, -, φ, hφ, hconv⟩ := isCompact_univ.tendsto_subseq (x := τ) fun _ ↦ Set.mem_univ _
+  set G : C(K, ℝ) := ⟨K.domRestrict F₀, hF₀.domRestrict⟩
+  set G2 : C(K, ℝ) := G ^ 2
+  have hτint : ∀ n, ∫ k, G2 k ∂(τ n : Measure K) = ∫ x, F₀ x ^ 2 ∂μ n := by
+    intro n
+    change ∫ k, G2 k ∂(μ n).map r = _
+    rw [integral_map hr.aemeasurable G2.continuous.aestronglyMeasurable]
+    refine integral_congr_ae ?_
+    filter_upwards [haeK n] with x hx
+    change F₀ (r x) ^ 2 = _
+    rw [hrK x hx]
+  have hG2σ : ∫ k, G2 k ∂(σ : Measure K) = 0 :=
+    tendsto_nhds_unique
+      (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hconv
+        (BoundedContinuousFunction.mkOfCompact G2))
+      ((hT.congr fun n ↦ (hτint n).symm).comp hφ.tendsto_atTop)
+  have hGσ : ∀ᵐ k ∂(σ : Measure K), G k = 0 := by
+    have h1 := (integral_eq_zero_iff_of_nonneg (fun k ↦ by simpa [G2] using sq_nonneg (G k))
+      (G2.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1
+      hG2σ
+    filter_upwards [h1] with k hk
+    exact pow_eq_zero_iff two_ne_zero |>.1 (by simpa [G2] using hk)
+  -- the limit measure has no mass on small balls
+  set ν : Measure (EuclideanSpace ℝ ι) := (σ : Measure K).map Subtype.val with hν
+  have hνball : ∀ a, ∀ s : ℝ, 0 < s →
+      ν (Metric.ball a s) ≤ ENNReal.ofReal (C * s ^ Fintype.card ι) := by
+    intro a s hs
+    rw [hν, Measure.map_apply measurable_subtypeVal measurableSet_ball]
+    refine (ProbabilityMeasure.le_liminf_measure_open_of_tendsto hconv
+      (Metric.isOpen_ball.preimage continuous_subtypeVal)).trans ?_
+    refine liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦ ?_)
+    change (μ (φ n)).map r (Subtype.val ⁻¹' Metric.ball a s) ≤ _
+    rw [Measure.map_apply hr (measurable_subtypeVal measurableSet_ball)]
+    refine le_trans (measure_mono_ae ?_) (hμ (φ n) a s hs)
+    filter_upwards [haeK (φ n)] with x hx h
+    have h' : (r x : EuclideanSpace ℝ ι) ∈ Metric.ball a s := h
+    rwa [hrK x hx] at h'
+  obtain ⟨C', -, hle⟩ := exists_le_smul_volume hνball
+  have hνZ : ν {x ∈ K | F₀ x = 0} = 0 := by
+    refine le_antisymm ((hle _).trans_eq ?_) zero_le
+    rw [smul_apply, hzero, smul_zero]
+  have hσZ : (σ : Measure K) (Subtype.val ⁻¹' {x ∈ K | F₀ x = 0}) = 0 :=
+    le_antisymm ((Measure.le_map_apply measurable_subtypeVal.aemeasurable _).trans_eq hνZ)
+      zero_le
+  have hfalse : ∀ᵐ _k ∂(σ : Measure K), False := by
+    filter_upwards [hGσ, measure_eq_zero_iff_ae_notMem.1 hσZ] with k h1 h2
+    exact h2 ⟨k.property, h1⟩
+  exact hfalse.exists.elim fun _ h ↦ h
+
 /-- **Step 5 of the proof of Proposition 5.11.** Let `B_n` be subsets of the closed ball `K` of
 measure at least `c > 0` for the measures `w_n dx`, with uniformly bounded densities. If `F_n → F`
 uniformly on `K`, `F` is continuous and its zeros in `K` are a null set, then
@@ -441,169 +640,28 @@ theorem not_tendsto_setIntegral {R c W : ℝ} (hc : 0 < c)
   intro hT
   set K := Metric.closedBall (0 : EuclideanSpace ℝ ι) R
   have hKc : IsCompact K := isCompact_closedBall _ _
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hKc
-  -- the integrals over `B n` of functions continuous on `K`
-  have hint : ∀ n (f : EuclideanSpace ℝ ι → ℝ), ContinuousOn f K →
-      IntegrableOn (fun x ↦ f x * w n x) (B n) := fun n f hf ↦
-    ((hf.mul (hw n)).integrableOn_compact hKc).mono_set (hBK n)
   have hwint : ∀ n, IntegrableOn (w n) (B n) := fun n ↦
     ((hw n).integrableOn_compact hKc).mono_set (hBK n)
-  set M : ℕ → ℝ := fun n ↦ ∫ x in B n, w n x with hM
-  have hMpos : ∀ n, 0 < M n := fun n ↦ hc.trans_le (hBc n)
   have hw0' : ∀ n, ∀ᵐ x ∂volume.restrict (B n), 0 ≤ w n x := fun n ↦
     (ae_restrict_iff' (hB n)).2 (Eventually.of_forall fun x hx ↦ (hw0 n x (hBK n hx)).1)
-  obtain ⟨k₀⟩ : Nonempty K := by
-    rcases (B 0).eq_empty_or_nonempty with h | ⟨x, hx⟩
-    · have := hMpos 0
-      simp [M, h] at this
-    · exact ⟨⟨x, hBK 0 hx⟩⟩
-  -- the retraction of the space onto `K`
-  classical
-  set r : EuclideanSpace ℝ ι → K := fun x ↦ if h : x ∈ K then ⟨x, h⟩ else k₀
-  have hr : Measurable r :=
-    Measurable.dite (s := K) (f := fun x : K ↦ x) (g := fun _ ↦ k₀) measurable_id
-      measurable_const Metric.isClosed_closedBall.measurableSet
-  have hrK : ∀ x ∈ K, (r x : EuclideanSpace ℝ ι) = x := fun x hx ↦ by simp [r, hx]
-  -- the probability measures
-  set μ : ℕ → Measure (EuclideanSpace ℝ ι) := fun n ↦
-    (ENNReal.ofReal (M n))⁻¹ • (volume.restrict (B n)).withDensity
-      (fun x ↦ ENNReal.ofReal (w n x)) with hμ
-  have hmass : ∀ n, IsProbabilityMeasure (μ n) := fun n ↦ by
-    constructor
-    rw [smul_apply, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      ← ofReal_integral_eq_lintegral_ofReal (hwint n) (hw0' n), smul_eq_mul]
-    exact ENNReal.inv_mul_cancel (by simpa using hMpos n) ENNReal.ofReal_ne_top
-  have := hmass
-  set τ : ℕ → ProbabilityMeasure K := fun n ↦
-    ⟨(μ n).map r, inferInstance⟩
-  -- integrals against `τ n`
-  have hτint : ∀ n (g : C(K, ℝ)),
-      ∫ k, g k ∂(τ n : Measure K) = (M n)⁻¹ * ∫ x in B n, g (r x) * w n x := by
-    intro n g
-    change ∫ k, g k ∂(μ n).map r = _
-    rw [integral_map hr.aemeasurable g.continuous.aestronglyMeasurable, hμ]
-    simp only
-    rw [integral_smul_measure, ENNReal.toReal_inv, ENNReal.toReal_ofReal (hMpos n).le,
-      smul_eq_mul, integral_withDensity_eq_integral_toReal_smul₀
-        (hwint n).aemeasurable.ennreal_ofReal
-        (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [hw0' n] with x hx
-    rw [ENNReal.toReal_ofReal hx, smul_eq_mul, mul_comm]
-  -- a weakly convergent subsequence
-  obtain ⟨σ, -, φ, hφ, hconv⟩ := isCompact_univ.tendsto_subseq (x := τ) fun _ ↦ Set.mem_univ _
-  set G : C(K, ℝ) := ⟨K.domRestrict F₀, hF₀.domRestrict⟩
-  set G2 : C(K, ℝ) := G ^ 2
-  have hG2lim : Tendsto (fun n ↦ ∫ k, G2 k ∂(τ n : Measure K)) atTop (𝓝 0) := by
-    obtain ⟨S, hS⟩ := hKc.exists_bound_of_continuousOn hF₀
-    have hS0 : 0 ≤ S := (norm_nonneg _).trans (hS _ k₀.property)
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    set δ := min 1 (ε / 2 / (2 * S + 1))
-    have hδ0 : 0 < δ := lt_min one_pos (by positivity)
-    have hδε : δ * (2 * S + 1) ≤ ε / 2 :=
-      (le_div_iff₀ (by positivity)).1 (min_le_right _ _)
-    have h1 : ∀ᶠ n in atTop, ∫ x in B n, F n x ^ 2 * w n x < c * (ε / 2) :=
-      hT.eventually_lt_const (by positivity)
-    filter_upwards [h1, Metric.tendstoUniformlyOn_iff.1 hlim δ hδ0] with n hn hu
-    have hsq : ∀ x ∈ K, F₀ x ^ 2 ≤ F n x ^ 2 + ε / 2 := by
-      intro x hx
-      have h2 := (hu x hx).le
-      rw [Real.dist_eq] at h2
-      have h3 : |F₀ x| ≤ S := hS x hx
-      have h4 : |F₀ x + F n x| ≤ 2 * S + 1 := by
-        have h5 : F₀ x + F n x = 2 * F₀ x - (F₀ x - F n x) := by ring
-        rw [h5]
-        refine (abs_sub _ _).trans (add_le_add ?_ (h2.trans (min_le_left _ _)))
-        rw [abs_mul, abs_two]
-        gcongr
-      have h6 : (F₀ x - F n x) * (F₀ x + F n x) ≤ δ * (2 * S + 1) :=
-        (le_abs_self _).trans ((abs_mul _ _).trans_le (mul_le_mul h2 h4 (abs_nonneg _) hδ0.le))
-      linear_combination h6 + hδε
-    have hle : ∫ x in B n, G2 (r x) * w n x ≤
-        (∫ x in B n, F n x ^ 2 * w n x) + ε / 2 * M n := by
-      rw [hM]
-      simp only
-      rw [← integral_const_mul, ← integral_add (hint n (fun x ↦ F n x ^ 2) ((hF n).pow 2))
-        ((hwint n).const_mul _)]
-      refine integral_mono_ae ?_ ((hint n (fun x ↦ F n x ^ 2) ((hF n).pow 2)).add
-        ((hwint n).const_mul _)) ?_
-      · refine (hint n (fun x ↦ F₀ x ^ 2) (hF₀.pow 2)).congr_fun (fun x hx ↦ ?_) (hB n)
-        change F₀ x ^ 2 * w n x = F₀ (r x) ^ 2 * w n x
-        rw [hrK x (hBK n hx)]
-      · filter_upwards [ae_restrict_mem (hB n)] with x hx
-        have hxK := hBK n hx
-        have h7 : G2 (r x) = F₀ x ^ 2 := by
-          change F₀ (r x) ^ 2 = _
-          rw [hrK x hxK]
-        rw [h7, ← add_mul]
-        exact mul_le_mul_of_nonneg_right (hsq x hxK) (hw0 n x hxK).1
-    have hnonneg : 0 ≤ ∫ k, G2 k ∂(τ n : Measure K) :=
-      integral_nonneg fun k ↦ by simpa [G2] using sq_nonneg (G k)
-    rw [Real.dist_0_eq_abs, abs_of_nonneg hnonneg, hτint, inv_mul_lt_iff₀ (hMpos n)]
-    have h8 : c * (ε / 2) ≤ M n * (ε / 2) := by gcongr; exact hBc n
-    linear_combination hle + hn + h8
-  have hG2σ : ∫ k, G2 k ∂(σ : Measure K) = 0 :=
-    tendsto_nhds_unique
-      (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 hconv
-        (BoundedContinuousFunction.mkOfCompact G2))
-      (hG2lim.comp hφ.tendsto_atTop)
-  have hGσ : ∀ᵐ k ∂(σ : Measure K), G k = 0 := by
-    have h1 := (integral_eq_zero_iff_of_nonneg (fun k ↦ by simpa [G2] using sq_nonneg (G k))
-      (G2.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))).1
-      hG2σ
-    filter_upwards [h1] with k hk
-    exact pow_eq_zero_iff two_ne_zero |>.1 (by simpa [G2] using hk)
-  -- the limit measure has no mass on small balls
+  set μ : ℕ → Measure (EuclideanSpace ℝ ι) := fun n ↦ normalizedMeasure volume (B n) (w n)
+  have : ∀ n, IsProbabilityMeasure (μ n) := fun n ↦
+    isProbabilityMeasure_normalizedMeasure (hwint n) (hw0' n) (hc.trans_le (hBc n))
   set C : ℝ := c⁻¹ * max W 0 * (volume (Metric.ball (0 : EuclideanSpace ℝ ι) 1)).toReal with hC
-  have hτball : ∀ n a, ∀ s : ℝ, 0 < s → (τ n : Measure K) (Subtype.val ⁻¹' Metric.ball a s) ≤
-      ENNReal.ofReal (C * s ^ Fintype.card ι) := by
+  have hμball : ∀ n a, ∀ s : ℝ, 0 < s →
+      μ n (Metric.ball a s) ≤ ENNReal.ofReal (C * s ^ Fintype.card ι) := by
     intro n a s hs
-    have hU : MeasurableSet (Subtype.val ⁻¹' Metric.ball a s : Set K) :=
-      measurable_subtypeVal measurableSet_ball
-    change (μ n).map r (Subtype.val ⁻¹' Metric.ball a s) ≤ _
-    rw [Measure.map_apply hr hU, hμ]
-    simp only
-    rw [smul_apply, smul_eq_mul, withDensity_apply _ (hr hU),
-      Measure.restrict_restrict (hr hU)]
-    have h1 : ∫⁻ x in r ⁻¹' (Subtype.val ⁻¹' Metric.ball a s) ∩ B n, ENNReal.ofReal (w n x) ≤
-        ENNReal.ofReal (max W 0) * volume (Metric.ball a s) := by
-      refine (setLIntegral_mono (g := fun _ ↦ ENNReal.ofReal (max W 0)) measurable_const
-        fun x hx ↦ ?_).trans ?_
-      · exact ENNReal.ofReal_le_ofReal ((hw0 n x (hBK n hx.2)).2.trans (le_max_left _ _))
-      rw [setLIntegral_const]
-      gcongr
-      intro x hx
-      have h2 : (r x : EuclideanSpace ℝ ι) ∈ Metric.ball a s := hx.1
-      rwa [hrK x (hBK n hx.2)] at h2
-    have h3 : (ENNReal.ofReal (M n))⁻¹ ≤ ENNReal.ofReal c⁻¹ := by
-      rw [ENNReal.ofReal_inv_of_pos hc]
-      exact ENNReal.inv_le_inv.2 (ENNReal.ofReal_le_ofReal (hBc n))
-    refine (mul_le_mul' h3 h1).trans_eq ?_
+    refine (normalizedMeasure_apply_le measurableSet_ball hc (hBc n)
+      fun x hx ↦ (hw0 n x (hBK n hx)).2.trans (le_max_left W 0)).trans_eq ?_
     rw [Measure.addHaar_ball_of_pos volume a hs, finrank_euclideanSpace, hC,
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_mul (by positivity),
       ENNReal.ofReal_toReal measure_ball_lt_top.ne]
     ring
-  set ν : Measure (EuclideanSpace ℝ ι) := (σ : Measure K).map Subtype.val with hν
-  have hνball : ∀ a, ∀ s : ℝ, 0 < s →
-      ν (Metric.ball a s) ≤ ENNReal.ofReal (C * s ^ Fintype.card ι) := by
-    intro a s hs
-    rw [hν, Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    refine (ProbabilityMeasure.le_liminf_measure_open_of_tendsto hconv
-      (Metric.isOpen_ball.preimage continuous_subtypeVal)).trans ?_
-    exact liminf_le_of_frequently_le'
-      (Frequently.of_forall fun n ↦ hτball (φ n) a s hs)
-  obtain ⟨C', -, hle⟩ := exists_le_smul_volume hνball
-  have hνZ : ν {x ∈ K | F₀ x = 0} = 0 := by
-    refine le_antisymm ((hle _).trans_eq ?_) zero_le
-    rw [smul_apply, hzero, smul_zero]
-  have hσZ : (σ : Measure K) (Subtype.val ⁻¹' {x ∈ K | F₀ x = 0}) = 0 :=
-    le_antisymm ((Measure.le_map_apply measurable_subtypeVal.aemeasurable _).trans_eq hνZ)
-      zero_le
-  have hfalse : ∀ᵐ _k ∂(σ : Measure K), False := by
-    filter_upwards [hGσ, measure_eq_zero_iff_ae_notMem.1 hσZ] with k h1 h2
-    exact h2 ⟨k.property, h1⟩
-  exact hfalse.exists.elim fun _ h ↦ h
+  refine not_tendsto_integral_sq_of_measure_ball_le hKc
+    (fun n ↦ normalizedMeasure_compl hKc.isClosed.measurableSet (hBK n)) hμball hF₀ hzero ?_
+  refine (tendsto_average_sq_of_tendsto hKc hc hB hBK hw (fun n x hx ↦ (hw0 n x hx).1) hBc hF hF₀
+    hlim hT).congr fun n ↦ ?_
+  exact (integral_normalizedMeasure (hwint n) (hw0' n) _).symm
 
 end CLS

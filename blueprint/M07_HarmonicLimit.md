@@ -14,3 +14,6 @@ Depends on: Mathlib, `TauCeti.Analysis.InnerProductSpace.Harmonic.Weyl`. `e_i = 
   (private lemmas `tendsto_prod_of_locallyUniformlyOn`, `locallyUniformlyOn_of_tendsto_prod`); the limit of the integrals is by
   dominated convergence.
 * The integration by parts is proved directly for `f` of class `C¹` on `Ω` and `g` of class `C¹` with compact support in `Ω`; no cut-off.
+* Quality pass: the proof of `integral_mul_divForm_transpose_eq_zero_of_tendsto` uses the private
+  `expandedDivForm` (the Leibniz expansion of `divForm Aᵀ φ`) with the lemmas `mul_divForm_transpose_eq_indicator`,
+  `continuousOn_mul_expandedDivForm`, `tendstoUniformlyOn_mul_expandedDivForm`; integrability is `integrable_mul_of_tsupport_subset`.

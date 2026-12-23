@@ -248,7 +248,7 @@ theorem remark55 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ → Set
           (riemannianVolume I M).real (Metric.ball z (r / √L))) ∧
       ∃ δ : ℝ, 0 < δ ∧ ∀ L : ℝ, 1 ≤ L → L < L₀ → δ ≤ (riemannianVolume I M).real (A L) := by
   have hS := h.isLocalized hm
-  obtain ⟨c, hc, hlow⟩ := hS.exists_le_volume
+  obtain ⟨c, hc, hlow⟩ := exists_mul_min_pow_le_volume_ball hS
   have hL₀0 : 0 < √L₀ := Real.sqrt_pos.2 (one_pos.trans_le hL₀)
   have hsqrt : ∀ L : ℝ, 1 ≤ L → 1 ≤ √L := fun L hL ↦ Real.one_le_sqrt.2 hL
   constructor
@@ -261,12 +261,10 @@ theorem remark55 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ → Set
     obtain ⟨z⟩ := ‹Nonempty M›
     have hmin : min (r / √L₀) 1 ≤ min (r / √L) 1 :=
       min_le_min (div_le_div_of_nonneg_left hr.le hL0 (Real.sqrt_le_sqrt hLL.le)) le_rfl
-    have hm1 : 0 < min (r / √L) 1 := lt_min (div_pos hr hL0) one_pos
     have h1 : c * min (r / √L₀) 1 ^ finrank ℝ E ≤
         (riemannianVolume I M).real (Metric.ball z (r / √L)) :=
       (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hmin₀.le hmin _) hc.le).trans
-        ((hlow _ hm1 (min_le_right _ _) z).trans
-          (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
+        (hlow _ (div_pos hr hL0) z)
     have h2 := (le_div_iff₀ (volume_ball_pos hS z (div_pos hr hL0))).1 (hd L hL z)
     exact (mul_le_mul_of_nonneg_left h1 hρ.le).trans
       (h2.trans (measureReal_mono Set.inter_subset_left))
@@ -294,8 +292,7 @@ theorem remark55 (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {A : ℝ → Set
       have h2 : c * (min r 1 / √L) ^ finrank ℝ E ≤
           (riemannianVolume I M).real (Metric.ball z (r / √L)) :=
         (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hmin _) hc.le).trans
-          ((hlow _ (lt_min (div_pos hr hL0) one_pos) (min_le_right _ _) z).trans
-            (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
+          (hlow _ (div_pos hr hL0) z)
       have h3 := hup (R / √L) (div_pos hR0 hL0) z
       have h4 : ρ₁ * (riemannianVolume I M).real (Metric.ball z (R / √L)) ≤
           ρ * (riemannianVolume I M).real (Metric.ball z (r / √L)) := by
@@ -376,7 +373,7 @@ theorem isRelativelyDense_compl_balls (h : S.IsLaplace I) (hm : 1 ≤ finrank �
       fun L ↦ (⋃ j, Metric.ball (Z.pt L j) (s / (10 * √L)))ᶜ := by
   have : PreconnectedSpace M := preconnectedSpace_of_isRiemannianManifold I M
   have hS := h.isLocalized hm
-  obtain ⟨c, hc, hlow⟩ := hS.exists_le_volume
+  obtain ⟨c, hc, hlow⟩ := exists_mul_min_pow_le_volume_ball hS
   obtain ⟨C, hC, hup⟩ := hS.exists_volume_le
   set R := max (s / 10) 1
   have hR1 : 1 ≤ R := le_max_right _ _
@@ -452,8 +449,7 @@ theorem isRelativelyDense_compl_balls (h : S.IsLaplace I) (hm : 1 ≤ finrank �
   have h1 : c * (σ / (10 * R)) ^ finrank ℝ E ≤
       (riemannianVolume I M).real (Metric.ball y (σ / 10)) :=
     (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hmin _) hc.le).trans
-      ((hlow _ (lt_min (by positivity) one_pos) (min_le_right _ _) y).trans
-        (measureReal_mono (Metric.ball_subset_ball (min_le_left _ _))))
+      (hlow _ (by positivity) y)
   refine (mul_le_mul_of_nonneg_left (hup σ hσ0 z)
     (div_nonneg hc.le (mul_nonneg hC.le (by positivity)))).trans (le_of_eq_of_le ?_ h1)
   rw [div_pow]

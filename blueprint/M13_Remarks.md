@@ -13,3 +13,4 @@ Depends on M05, M12, `BL`.
 
 ## Implementation notes
 * Connectedness of `M` is `preconnectedSpace_of_isRiemannianManifold` (from `exists_lt_of_riemannianEDist_lt`). New public lemma `weylConstant_eq`.
+* Quality pass: the lower volume bound is `exists_mul_min_pow_le_volume_ball` of `Sufficiency.lean`.

@@ -12,3 +12,6 @@ Depends on M01, M06, M10, M11, `BL.Estimates`.
 ## Implementation notes
 * `exists_integral_le_of_measure_ge` avoids subsequences: the sublevel sets `{|f| ≤ η}` are uniformly small for the coefficients on the unit sphere (compactness, `IsCompact.induction_on`).
 * The Tonelli computation of 1 is one private lemma (`integral_average_ball_le`), used twice. New public lemmas: `exists_volume_ball_le_mul`, `volume_ball_pos`.
+* Quality pass: the case of bounded `L` uses `exists_measureReal_abs_le_le`, `sq_mul_le_setIntegral_sq`
+  (general measure spaces), `combination` and `exists_uniform_sublevel` (all private). New public lemma
+  `exists_mul_min_pow_le_volume_ball`: `c min(ρ,1)^m ≤ vol B(z,ρ)` for every `ρ > 0`, also used in `Remarks.lean`.

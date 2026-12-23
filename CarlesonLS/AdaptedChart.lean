@@ -47,20 +47,34 @@ structure AdaptedChart (p : M) where
   J : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ
   /-- The matrix `J g^{ij}`. -/
   A : EuclideanSpace ℝ (Fin (finrank ℝ E)) → Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ
+  /-- The radius is positive. -/
   R_pos : 0 < R
+  /-- The centre of the ball is sent to `p`. -/
   map_zero : Θ 0 = p
+  /-- Smooth functions are smooth in the coordinates. -/
   contDiffOn_comp : ∀ u : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ u → ContDiffOn ℝ ∞ (u ∘ Θ) (Metric.ball 0 R)
+  /-- `Θ` is Lipschitz with constant `2`. -/
   dist_le : ∀ x ∈ Metric.ball 0 R, ∀ y ∈ Metric.ball 0 R, dist (Θ x) (Θ y) ≤ 2 * ‖x - y‖
+  /-- The inverse of `Θ` is Lipschitz with constant `2`. -/
   le_dist : ∀ x ∈ Metric.ball 0 R, ∀ y ∈ Metric.ball 0 R, ‖x - y‖ ≤ 2 * dist (Θ x) (Θ y)
+  /-- The image of the ball contains `B(p, R / 2)`. -/
   ball_subset : Metric.ball p (R / 2) ⊆ Θ '' Metric.ball 0 R
+  /-- The volume has density `J` in the coordinates. -/
   measure_image : ∀ s ⊆ Metric.ball 0 R, MeasurableSet s →
     riemannianVolume I M (Θ '' s) = ∫⁻ x in s, ENNReal.ofReal (J x)
+  /-- The density is smooth. -/
   contDiffOn_J : ContDiffOn ℝ ∞ J (Metric.ball 0 R)
+  /-- The density is positive. -/
   J_pos : ∀ x ∈ Metric.ball 0 R, 0 < J x
+  /-- The density is `1` at the centre. -/
   J_zero : J 0 = 1
+  /-- The coefficients are smooth. -/
   contDiffOn_A : ∀ i j, ContDiffOn ℝ ∞ (fun x ↦ A x i j) (Metric.ball 0 R)
+  /-- The coefficient matrix is symmetric. -/
   isSymm_A : ∀ x ∈ Metric.ball 0 R, (A x).IsSymm
+  /-- The coefficient matrix is `1` at the centre. -/
   A_zero : A 0 = 1
+  /-- The Laplacian in divergence form in the coordinates. -/
   divForm_comp : ∀ u : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ u → ∀ x ∈ Metric.ball 0 R,
     divForm A (u ∘ Θ) x = J x * laplaceBeltrami I u (Θ x)
 
@@ -90,15 +104,10 @@ private theorem chartGramMatrix_self (p : M) (a b : Fin (finrank ℝ E)) :
 
 /-- If `Pᵀ G P = 1`, then `G⁻¹ = P Pᵀ`. -/
 private theorem inv_eq_of_transpose_mul_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
-    {P Q G : Matrix n n ℝ} (hPQ : P * Q = 1) (h : P.transpose * G * P = 1) :
-    G⁻¹ = P * P.transpose := by
+    {P G : Matrix n n ℝ} (h : P.transpose * G * P = 1) : G⁻¹ = P * P.transpose := by
   refine Matrix.inv_eq_right_inv ?_
-  have hQtPt : Q.transpose * P.transpose = 1 := by
-    rw [← Matrix.transpose_mul, hPQ, Matrix.transpose_one]
-  calc G * (P * P.transpose)
-      = (Q.transpose * P.transpose) * G * (P * P.transpose) := by rw [hQtPt, Matrix.one_mul]
-    _ = Q.transpose * (P.transpose * G * P) * P.transpose := by simp only [Matrix.mul_assoc]
-    _ = 1 := by rw [h, Matrix.mul_one, hQtPt]
+  rw [← Matrix.mul_assoc]
+  exact mul_eq_one_comm.1 (by rw [← Matrix.mul_assoc]; exact h)
 
 /-- The volume of `finBasis` is `|det|` times the volume of the basis `B`. -/
 private theorem addHaar_eq_smul_addHaar [MeasurableSpace E] [BorelSpace E]
@@ -149,6 +158,7 @@ private noncomputable def chartCoeff (p : M) (y : E) :
 omit [I.Boundaryless] [CompactSpace M]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
   [BorelSpace M] in
+/-- The entries of `√|g| g⁻¹` are the volume density times the inverse Gram matrix. -/
 private theorem chartCoeff_apply (p : M) (y : E) (a c : Fin (finrank ℝ E)) :
     chartCoeff I p y a c = chartVolumeDensity (I := I) p ((extChartAt I p).symm y) *
       Riemannian.Tensor.chartInvGramMatrix (I := I) p ((extChartAt I p).symm y) a c := by
@@ -156,6 +166,7 @@ private theorem chartCoeff_apply (p : M) (y : E) (a c : Fin (finrank ℝ E)) :
     Riemannian.Tensor.chartInvGramMatrix_def]
 
 omit [I.Boundaryless] [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+/-- The entries of `√|g| g⁻¹` are smooth in the chart. -/
 private theorem contDiffOn_chartCoeff (p : M) (a c : Fin (finrank ℝ E)) :
     ContDiffOn ℝ ∞ (fun y ↦ chartCoeff I p y a c) (extChartAt I p).target :=
   (BL.contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (I := I) p a c).congr
@@ -223,8 +234,6 @@ private theorem divForm_chart (p : M)
         (u ∘ fun x ↦ (extChartAt I p).symm (extChartAt I p p + L x)) x =
       d * chartVolumeDensity (I := I) p ((extChartAt I p).symm (extChartAt I p p + L x)) *
         laplaceBeltrami I u ((extChartAt I p).symm (extChartAt I p p + L x)) := by
-  have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
-    simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
   set ψ := extChartAt I p
   set bs := finBasis ℝ E
   set e₀ := EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ
@@ -295,56 +304,144 @@ private theorem divForm_chart (p : M)
     _ = d * chartVolumeDensity (I := I) p (Θ x) * laplaceBeltrami I u (Θ x) := by
         rw [hmain, hsum, mul_assoc]
 
-/-- Adapted coordinates exist at each point. -/
-theorem nonempty_adaptedChart [IsRiemannianManifold I M] (p : M) : Nonempty (AdaptedChart I p) := by
-  have h1 : (1 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  have : IsManifold I 1 M := .of_le (n := ∞) h1
-  have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
-    simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
-  -- an orthonormal basis of the tangent space at `p`, and the coordinates it defines
-  let o : OrthonormalBasis (Fin (finrank ℝ E)) ℝ (TangentSpace I p) :=
-    (stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr rfl)
-  let B : Basis (Fin (finrank ℝ E)) ℝ E := o.toBasis
+/-- An orthonormal basis of `T_p M`, indexed by the dimension of the model space. -/
+private noncomputable def tangentOrtho (p : M) :
+    OrthonormalBasis (Fin (finrank ℝ E)) ℝ (TangentSpace I p) :=
+  (stdOrthonormalBasis ℝ (TangentSpace I p)).reindex (finCongr rfl)
+
+/-- The orthonormal basis of `T_p M`, read as a basis of the model space. -/
+private noncomputable def orthoBasis (p : M) : Basis (Fin (finrank ℝ E)) ℝ E :=
+  (tangentOrtho I p).toBasis
+
+/-- The linear coordinates `ℝ^m ≃ E` in which the metric at `p` is the Euclidean one. -/
+private noncomputable def linearCoords (p : M) :
+    EuclideanSpace ℝ (Fin (finrank ℝ E)) ≃L[ℝ] E :=
+  ((EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ).toBasis.equiv (orthoBasis I p)
+    (Equiv.refl _)).toContinuousLinearEquiv
+
+omit [I.Boundaryless] [CompactSpace M] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The linear coordinates send the canonical basis to the orthonormal basis of `T_p M`. -/
+private theorem linearCoords_basisFun (p : M) (i : Fin (finrank ℝ E)) :
+    linearCoords I p (EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ i) = orthoBasis I p i := by
+  set e₀ := EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ
+  change e₀.toBasis.equiv (orthoBasis I p) (Equiv.refl _) (e₀ i) = orthoBasis I p i
+  rw [← e₀.coe_toBasis, Basis.equiv_apply, Equiv.refl_apply]
+
+omit [I.Boundaryless] [CompactSpace M] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The linear coordinates are an isometry onto `T_p M`. -/
+private theorem norm_tang_linearCoords (p : M) (x : EuclideanSpace ℝ (Fin (finrank ℝ E))) :
+    ‖tang I p (linearCoords I p x)‖ = ‖x‖ := by
+  set o := tangentOrtho I p
+  set e₀ := EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ
+  have : tang I p (linearCoords I p x) = o.repr.symm x := by
+    have hx : x = ∑ i, x i • e₀ i := by
+      conv_lhs => rw [← e₀.sum_repr x]
+      simp [e₀]
+    have h1 : linearCoords I p x = ∑ i, x i • orthoBasis I p i := by
+      conv_lhs => rw [hx]
+      simp only [map_sum, map_smul]
+      exact Finset.sum_congr rfl fun i _ ↦ congrArg (x i • ·) (linearCoords_basisFun I p i)
+    rw [h1, ← o.sum_repr_symm]
+    exact Finset.sum_congr rfl fun i _ ↦ congrArg (x i • ·) (congrFun o.coe_toBasis i)
+  rw [this, LinearIsometryEquiv.norm_map]
+
+omit [I.Boundaryless] [CompactSpace M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The metric at `p` is the identity in the orthonormal basis: `Pᵀ g(p) P = 1`. -/
+private theorem transpose_mul_chartGramMatrix_mul (p : M) :
+    ((finBasis ℝ E).toMatrix (orthoBasis I p)).transpose *
+      Riemannian.Tensor.chartGramMatrix (I := I) p p *
+        (finBasis ℝ E).toMatrix (orthoBasis I p) = 1 := by
+  set o := tangentOrtho I p
   set bs := finBasis ℝ E
-  let e₀ := EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ
-  let L : EuclideanSpace ℝ (Fin (finrank ℝ E)) ≃L[ℝ] E :=
-    (e₀.toBasis.equiv B (Equiv.refl _)).toContinuousLinearEquiv
-  have hLe (i) : L (e₀ i) = B i := by
-    change e₀.toBasis.equiv B (Equiv.refl _) (e₀ i) = B i
-    rw [← e₀.coe_toBasis, Basis.equiv_apply, Equiv.refl_apply]
-  have hLnorm (x : EuclideanSpace ℝ (Fin (finrank ℝ E))) : ‖tang I p (L x)‖ = ‖x‖ := by
-    have : tang I p (L x) = o.repr.symm x := by
-      have hx : x = ∑ i, x i • e₀ i := by
-        conv_lhs => rw [← e₀.sum_repr x]
-        simp [e₀]
-      have h1 : L x = ∑ i, x i • B i := by
-        conv_lhs => rw [hx]
-        simp only [map_sum, map_smul, hLe]
-      rw [h1, ← o.sum_repr_symm]
-      exact Finset.sum_congr rfl fun i _ ↦
-        congrArg (x i • ·) (congrFun o.coe_toBasis i)
-    rw [this, LinearIsometryEquiv.norm_map]
-  set P : Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ := bs.toMatrix B
-  set Q : Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ := B.toMatrix bs
-  have hPQ : P * Q = 1 := Basis.toMatrix_mul_toMatrix_flip _ _
-  have hQP : Q * P = 1 := Basis.toMatrix_mul_toMatrix_flip _ _
-  have hdetP : P.det ≠ 0 := left_ne_zero_of_mul_eq_one (b := Q.det) (by
-    rw [← Matrix.det_mul, hPQ, Matrix.det_one])
-  have hLP (i) : L (e₀ i) = ∑ c, P c i • bs c := by
-    rw [hLe]
-    exact (bs.sum_toMatrix_smul_self B i).symm
-  -- the chart
+  set P := bs.toMatrix (orthoBasis I p)
+  ext i j
+  have hsum (k) : ∑ a, P a k • tang I p (bs a) = o k :=
+    (bs.sum_toMatrix_smul_self (orthoBasis I p) k).trans (congrFun o.coe_toBasis k)
+  have : (P.transpose * Riemannian.Tensor.chartGramMatrix (I := I) p p * P) i j =
+      inner ℝ (o i) (o j) := by
+    rw [← hsum i, ← hsum j, sum_inner, Matrix.mul_apply]
+    simp only [inner_sum, real_inner_smul_left, real_inner_smul_right, Matrix.mul_apply,
+      Matrix.transpose_apply, Finset.sum_mul, chartGramMatrix_self]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
+  rw [this, o.inner_eq_ite, Matrix.one_apply]
+
+omit [I.Boundaryless] [CompactSpace M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The volume density at `p`, in the orthonormal coordinates, is `1`. -/
+private theorem abs_det_mul_chartVolumeDensity (p : M) :
+    |((finBasis ℝ E).toMatrix (orthoBasis I p)).det| * chartVolumeDensity (I := I) p p = 1 := by
+  have h := congrArg Matrix.det (transpose_mul_chartGramMatrix_mul I p)
+  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at h
+  have h' : ((finBasis ℝ E).toMatrix (orthoBasis I p)).det ^ 2 *
+      (Riemannian.Tensor.chartGramMatrix (I := I) p p).det = 1 := by rw [← h]; ring
+  rw [chartVolumeDensity_def p p, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _), h',
+    Real.sqrt_one]
+
+omit [I.Boundaryless] [CompactSpace M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The matrix `√|g| g⁻¹` is symmetric. -/
+private theorem isSymm_chartCoeff (p : M) (y : E) : (chartCoeff I p y).IsSymm := by
+  have hgs : (Riemannian.Tensor.chartGramMatrix (I := I) p ((extChartAt I p).symm y)).IsSymm := by
+    refine Matrix.IsSymm.ext fun i j ↦ ?_
+    simp only [Riemannian.Tensor.chartGramMatrix_apply]
+    exact real_inner_comm _ _
+  simp only [Matrix.IsSymm, chartCoeff, Matrix.transpose_smul, Matrix.transpose_nonsing_inv]
+  exact congrArg
+    (fun G ↦ chartVolumeDensity (I := I) p ((extChartAt I p).symm y) • G⁻¹) hgs
+
+omit [I.Boundaryless] [CompactSpace M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- At the centre, `√|g| g⁻¹ = √|g(p)| P Pᵀ`. -/
+private theorem chartCoeff_center (p : M) :
+    chartCoeff I p (extChartAt I p p) = chartVolumeDensity (I := I) p p •
+      ((finBasis ℝ E).toMatrix (orthoBasis I p) *
+        ((finBasis ℝ E).toMatrix (orthoBasis I p)).transpose) := by
+  simp only [chartCoeff, show (extChartAt I p).symm (extChartAt I p p) = p from
+    extChartAt_to_inv p]
+  exact congrArg (chartVolumeDensity (I := I) p p • ·)
+    (inv_eq_of_transpose_mul_mul_eq_one (transpose_mul_chartGramMatrix_mul I p))
+
+/-- The parametrization `x ↦ φ⁻¹(φ(p) + L x)`, `φ` the chart at `p` and `L` the linear
+coordinates. -/
+private noncomputable def chartParam (p : M) (x : EuclideanSpace ℝ (Fin (finrank ℝ E))) : M :=
+  (extChartAt I p).symm (extChartAt I p p + linearCoords I p x)
+
+omit [I.Boundaryless] [CompactSpace M] [IsManifold I ∞ M]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
+  [BorelSpace M] in
+/-- The parametrization sends the origin to `p`. -/
+private theorem chartParam_zero (p : M) : chartParam I p 0 = p := by
+  rw [chartParam, map_zero, add_zero]
+  exact extChartAt_to_inv p
+
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+/-- Near the origin, the parametrization is defined and distorts distances at most by a
+factor `2`. -/
+private theorem exists_radius_dist_chartParam [IsRiemannianManifold I M] (p : M) :
+    ∃ R₀ : ℝ, 0 < R₀ ∧
+      (∀ x ∈ Metric.ball 0 R₀, extChartAt I p p + linearCoords I p x ∈ (extChartAt I p).target) ∧
+      ∀ x ∈ Metric.ball 0 R₀, ∀ y ∈ Metric.ball 0 R₀,
+        dist (chartParam I p x) (chartParam I p y) ≤ 2 * ‖x - y‖ ∧
+          ‖x - y‖ ≤ 2 * dist (chartParam I p x) (chartParam I p y) := by
   set ψ := extChartAt I p
+  set L := linearCoords I p
   set T : EuclideanSpace ℝ (Fin (finrank ℝ E)) → E := fun x ↦ ψ p + L x with hTdef
-  set Θ : EuclideanSpace ℝ (Fin (finrank ℝ E)) → M := fun x ↦ ψ.symm (T x)
+  set Θ := chartParam I p
   have hT0 : T 0 = ψ p := by simp [hTdef]
-  have hΘ0 : Θ 0 = p := by
-    simp only [Θ, hT0]
-    exact extChartAt_to_inv p
+  have hΘ0 : Θ 0 = p := chartParam_zero I p
   have hTc : Continuous T := continuous_const.add L.continuous
-  have hTs : ContDiff ℝ ∞ T := contDiff_const.add L.contDiff
   have hΘc : ContinuousAt Θ 0 := by
-    refine ContinuousAt.comp (g := ψ.symm) ?_ hTc.continuousAt
+    refine ContinuousAt.comp (g := ψ.symm) (f := T) ?_ hTc.continuousAt
     rw [hT0]
     exact continuousAt_extChartAt_symm p
   obtain ⟨U₁, hU₁, hpU₁, h₁⟩ := exists_open_lipschitzOnWith_extChartAt_tangentSpace
@@ -361,29 +458,39 @@ theorem nonempty_adaptedChart [IsRiemannianManifold I M] (p : M) : Nonempty (Ada
       rw [hΘ0]
       exact (hU₁.inter hU₂).mem_nhds ⟨hpU₁, hpU₂⟩
   obtain ⟨R₀, hR₀, hsub⟩ := Metric.eventually_nhds_iff_ball.1 hev
-  -- distances
-  have hdist (x) (hx : x ∈ Metric.ball 0 R₀) (y) (hy : y ∈ Metric.ball 0 R₀) :
-      dist (Θ x) (Θ y) ≤ 2 * ‖x - y‖ ∧ ‖x - y‖ ≤ 2 * dist (Θ x) (Θ y) := by
-    have hc (z) (hz : z ∈ Metric.ball 0 R₀) :
-        (trivializationAt E (fun w : M ↦ TangentSpace I w) p).symmL ℝ p (ψ (Θ z)) =
-          tang I p (T z) := by
-      rw [symmL_trivializationAt_self (I := I) p]
-      exact ψ.right_inv (hsub z hz).1
-    have hn : dist (tang I p (T x)) (tang I p (T y)) = ‖x - y‖ := by
-      rw [dist_eq_norm, ← hLnorm, map_sub]
-      congr 1
-      exact add_sub_add_left_eq_sub (tang I p (L x)) (tang I p (L y)) (tang I p (ψ p))
-    constructor
-    · have := h₂ _ (hsub x hx).2.2 _ (hsub y hy).2.2
-      rw [hc x hx, hc y hy, edist_dist, edist_dist, hn, ← ENNReal.ofReal_coe_nnreal,
-        ← ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_le_ofReal_iff (by positivity)] at this
-      simpa using this
-    · have := h₁.dist_le_mul _ (hsub x hx).2.1 _ (hsub y hy).2.1
-      rw [hc x hx, hc y hy, hn] at this
-      simpa using this
-  have h0R₀ : (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) ∈ Metric.ball 0 R₀ :=
-    Metric.mem_ball_self hR₀
+  refine ⟨R₀, hR₀, fun x hx ↦ (hsub x hx).1, fun x hx y hy ↦ ?_⟩
+  have hc (z) (hz : z ∈ Metric.ball 0 R₀) :
+      (trivializationAt E (fun w : M ↦ TangentSpace I w) p).symmL ℝ p (ψ (Θ z)) =
+        tang I p (T z) := by
+    rw [symmL_trivializationAt_self (I := I) p]
+    exact ψ.right_inv (hsub z hz).1
+  have hn : dist (tang I p (T x)) (tang I p (T y)) = ‖x - y‖ := by
+    rw [dist_eq_norm, ← norm_tang_linearCoords I p, map_sub]
+    congr 1
+    exact add_sub_add_left_eq_sub (tang I p (L x)) (tang I p (L y)) (tang I p (ψ p))
+  constructor
+  · have := h₂ _ (hsub x hx).2.2 _ (hsub y hy).2.2
+    rw [hc x hx, hc y hy, edist_dist, edist_dist, hn, ← ENNReal.ofReal_coe_nnreal,
+      ← ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_le_ofReal_iff (by positivity)] at this
+    simpa using this
+  · have := h₁.dist_le_mul _ (hsub x hx).2.1 _ (hsub y hy).2.1
+    rw [hc x hx, hc y hy, hn] at this
+    simpa using this
+
+omit [CompactSpace M] [MeasurableSpace M] [BorelSpace M] in
+/-- The radius of the previous lemma can be chosen so that the image of `B(0, R)` contains
+`B(p, R / 2)`. -/
+private theorem exists_radius_chartParam [IsRiemannianManifold I M] (p : M) :
+    ∃ R : ℝ, 0 < R ∧
+      (∀ x ∈ Metric.ball 0 R, extChartAt I p p + linearCoords I p x ∈ (extChartAt I p).target) ∧
+      (∀ x ∈ Metric.ball 0 R, ∀ y ∈ Metric.ball 0 R,
+        dist (chartParam I p x) (chartParam I p y) ≤ 2 * ‖x - y‖ ∧
+          ‖x - y‖ ≤ 2 * dist (chartParam I p x) (chartParam I p y)) ∧
+      Metric.ball p (R / 2) ⊆ chartParam I p '' Metric.ball 0 R := by
+  obtain ⟨R₀, hR₀, htar, hdist⟩ := exists_radius_dist_chartParam I p
+  set ψ := extChartAt I p
+  set L := linearCoords I p
   -- the image of a ball is a neighbourhood of `p`
   have hnhds : ∀ᶠ q in 𝓝 p, q ∈ ψ.source ∧ L.symm (ψ q - ψ p) ∈ Metric.ball 0 R₀ := by
     refine Filter.Eventually.and (extChartAt_source_mem_nhds p) ?_
@@ -397,34 +504,51 @@ theorem nonempty_adaptedChart [IsRiemannianManifold I M] (p : M) : Nonempty (Ada
   have hR : 0 < R := lt_min hR₀ (by positivity)
   have hRR₀ : Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) R ⊆ Metric.ball 0 R₀ :=
     Metric.ball_subset_ball (min_le_left _ _)
-  have hTt (x) (hx : x ∈ Metric.ball 0 R) : T x ∈ ψ.target := (hsub x (hRR₀ hx)).1
-  have hbase (x) (hx : x ∈ Metric.ball 0 R) :
-      Θ x ∈ (trivializationAt E (TangentSpace I) p).baseSet :=
-    BL.extChartAt_symm_mem_baseSet p (hTt x hx)
-  -- the metric
-  set g : M → Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ :=
-    fun q ↦ Riemannian.Tensor.chartGramMatrix (I := I) p q with hg
-  set ρ : M → ℝ := chartVolumeDensity (I := I) p
-  have hρg (q) : ρ q = √(g q).det := chartVolumeDensity_def p q
-  have hρpos (x) (hx : x ∈ Metric.ball 0 R) : 0 < ρ (Θ x) :=
-    chartVolumeDensity_pos (I := I) p (hbase x hx)
-  have hPgP : P.transpose * g p * P = 1 := by
-    ext i j
-    have hsum (k) : ∑ a, P a k • tang I p (bs a) = o k :=
-      (bs.sum_toMatrix_smul_self B k).trans (congrFun o.coe_toBasis k)
-    have : (P.transpose * g p * P) i j = inner ℝ (o i) (o j) := by
-      rw [← hsum i, ← hsum j, sum_inner, Matrix.mul_apply]
-      simp only [inner_sum, real_inner_smul_left, real_inner_smul_right, Matrix.mul_apply,
-        Matrix.transpose_apply, Finset.sum_mul, hg, chartGramMatrix_self]
-      rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ by ring
-    rw [this, o.inner_eq_ite, Matrix.one_apply]
-  have hginv : (g p)⁻¹ = P * P.transpose := inv_eq_of_transpose_mul_mul_eq_one hPQ hPgP
-  have hJ0 : |P.det| * ρ p = 1 := by
-    have h := congrArg Matrix.det hPgP
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at h
-    have h' : P.det ^ 2 * (g p).det = 1 := by rw [← h]; ring
-    rw [hρg, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _), h', Real.sqrt_one]
+  refine ⟨R, hR, fun x hx ↦ htar x (hRR₀ hx), fun x hx y hy ↦ hdist x (hRR₀ hx) y (hRR₀ hy),
+    fun q hq ↦ ?_⟩
+  have hqt : q ∈ Metric.ball p t := by
+    refine Metric.ball_subset_ball ?_ hq
+    have : R ≤ 2 * t := min_le_right _ _
+    linarith
+  obtain ⟨hqs, hqR⟩ := htsub q hqt
+  set x := L.symm (ψ q - ψ p) with hx
+  have hΘx : chartParam I p x = q := by
+    have hTx : ψ p + L x = ψ q := by simp [hx]
+    change ψ.symm (ψ p + L x) = q
+    rw [hTx]
+    exact ψ.left_inv hqs
+  refine ⟨x, ?_, hΘx⟩
+  have := (hdist x hqR 0 (Metric.mem_ball_self hR₀)).2
+  rw [sub_zero, hΘx, chartParam_zero] at this
+  rw [mem_ball_zero_iff]
+  rw [Metric.mem_ball] at hq
+  linarith
+
+/-- Adapted coordinates exist at each point. -/
+theorem nonempty_adaptedChart [IsRiemannianManifold I M] (p : M) : Nonempty (AdaptedChart I p) := by
+  have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
+    simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
+  obtain ⟨R, hR, hTt, hdist, hball⟩ := exists_radius_chartParam I p
+  set bs := finBasis ℝ E
+  set B := orthoBasis I p
+  set L := linearCoords I p
+  set P : Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ := bs.toMatrix B
+  set Q : Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ := B.toMatrix bs
+  have hPQ : P * Q = 1 := Basis.toMatrix_mul_toMatrix_flip _ _
+  have hQP : Q * P = 1 := Basis.toMatrix_mul_toMatrix_flip _ _
+  have hdetP : P.det ≠ 0 := left_ne_zero_of_mul_eq_one (b := Q.det) (by
+    rw [← Matrix.det_mul, hPQ, Matrix.det_one])
+  have hLP (i) : L (EuclideanSpace.basisFun (Fin (finrank ℝ E)) ℝ i) = ∑ c, P c i • bs c := by
+    rw [linearCoords_basisFun]
+    exact (bs.sum_toMatrix_smul_self B i).symm
+  set ψ := extChartAt I p
+  set T : EuclideanSpace ℝ (Fin (finrank ℝ E)) → E := fun x ↦ ψ p + L x with hTdef
+  have hTs : ContDiff ℝ ∞ T := contDiff_const.add L.contDiff
+  have hρpos (x) (hx : x ∈ Metric.ball 0 R) :
+      0 < chartVolumeDensity (I := I) p (chartParam I p x) :=
+    chartVolumeDensity_pos (I := I) p (BL.extChartAt_symm_mem_baseSet p (hTt x hx))
+  have hJ0 : |P.det| * chartVolumeDensity (I := I) p p = 1 :=
+    abs_det_mul_chartVolumeDensity I p
   -- the coefficients of the operator
   set A : EuclideanSpace ℝ (Fin (finrank ℝ E)) →
       Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ :=
@@ -432,47 +556,31 @@ theorem nonempty_adaptedChart [IsRiemannianManifold I M] (p : M) : Nonempty (Ada
   have hKT (a c) : ContDiffOn ℝ ∞ (fun x ↦ chartCoeff I p (T x) a c) (Metric.ball 0 R) :=
     (contDiffOn_chartCoeff I p a c).comp hTs.contDiffOn hTt
   exact ⟨
-    { Θ := Θ
+    { Θ := chartParam I p
       R := R
-      J := fun x ↦ |P.det| * ρ (Θ x)
+      J := fun x ↦ |P.det| * chartVolumeDensity (I := I) p (chartParam I p x)
       A := A
       R_pos := hR
-      map_zero := hΘ0
+      map_zero := chartParam_zero I p
       contDiffOn_comp := by
         intro u hu
         have hv : ContDiffOn ℝ ∞ (u ∘ ψ.symm) ψ.target :=
           (hu.comp_contMDiffOn (contMDiffOn_extChartAt_symm p)).contDiffOn
         exact hv.comp hTs.contDiffOn hTt
-      dist_le := fun x hx y hy ↦ (hdist x (hRR₀ hx) y (hRR₀ hy)).1
-      le_dist := fun x hx y hy ↦ (hdist x (hRR₀ hx) y (hRR₀ hy)).2
-      ball_subset := by
-        intro q hq
-        have hqt : q ∈ Metric.ball p t := by
-          refine Metric.ball_subset_ball ?_ hq
-          have : R ≤ 2 * t := min_le_right _ _
-          linarith
-        obtain ⟨hqs, hqR⟩ := htsub q hqt
-        set x := L.symm (ψ q - ψ p) with hx
-        have hTx : T x = ψ q := by simp [hTdef, hx]
-        have hΘx : Θ x = q := by
-          simp only [Θ, hTx]
-          exact ψ.left_inv hqs
-        refine ⟨x, ?_, hΘx⟩
-        have := (hdist x hqR 0 h0R₀).2
-        rw [sub_zero, hΘx, hΘ0] at this
-        rw [mem_ball_zero_iff]
-        rw [Metric.mem_ball] at hq
-        linarith
+      dist_le := fun x hx y hy ↦ (hdist x hx y hy).1
+      le_dist := fun x hx y hy ↦ (hdist x hx y hy).2
+      ball_subset := hball
       measure_image := fun s hs hsm ↦
-        riemannianVolume_image_chart I p L B hLe hsm fun x hx ↦ hTt x (hs hx)
+        riemannianVolume_image_chart I p L B (linearCoords_basisFun I p) hsm
+          fun x hx ↦ hTt x (hs hx)
       contDiffOn_J := by
-        have hρs : ContDiffOn ℝ ∞ (ρ ∘ ψ.symm) ψ.target :=
+        have hρs : ContDiffOn ℝ ∞ (chartVolumeDensity (I := I) p ∘ ψ.symm) ψ.target :=
           ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp
             (contMDiffOn_extChartAt_symm p)
             fun y hy ↦ BL.extChartAt_symm_mem_baseSet p hy).contDiffOn
         exact contDiffOn_const.mul (hρs.comp hTs.contDiffOn hTt)
       J_pos := fun x hx ↦ mul_pos (abs_pos.2 hdetP) (hρpos x hx)
-      J_zero := by rw [hΘ0]; exact hJ0
+      J_zero := by rw [chartParam_zero]; exact hJ0
       contDiffOn_A := by
         intro i j
         simp only [hA, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Matrix.transpose_apply,
@@ -481,19 +589,13 @@ theorem nonempty_adaptedChart [IsRiemannianManifold I M] (p : M) : Nonempty (Ada
           (contDiffOn_const.mul (hKT a c)).mul contDiffOn_const)
       isSymm_A := by
         intro x _
-        have hgs : (g (Θ x)).IsSymm := by
-          refine Matrix.IsSymm.ext fun i j ↦ ?_
-          simp only [hg, Riemannian.Tensor.chartGramMatrix_apply]
-          exact real_inner_comm _ _
-        have hKsym : (chartCoeff I p (T x)).transpose = chartCoeff I p (T x) := by
-          simp only [chartCoeff, Matrix.transpose_smul, Matrix.transpose_nonsing_inv]
-          exact congrArg (fun G ↦ ρ (Θ x) • G⁻¹) hgs
         simp only [hA, Matrix.IsSymm, Matrix.transpose_smul, Matrix.transpose_mul,
-          Matrix.transpose_transpose, hKsym, Matrix.mul_assoc]
+          Matrix.transpose_transpose, (isSymm_chartCoeff I p (T x)).eq, Matrix.mul_assoc]
       A_zero := by
-        have hK0 : chartCoeff I p (T 0) = ρ p • (P * P.transpose) := by
-          simp only [chartCoeff, hT0, show ψ.symm (ψ p) = p from extChartAt_to_inv p, ψ]
-          exact congrArg (ρ p • ·) hginv
+        have hT0 : T 0 = ψ p := by simp [hTdef]
+        have hK0 : chartCoeff I p (T 0) = chartVolumeDensity (I := I) p p • (P * P.transpose) := by
+          rw [hT0]
+          exact chartCoeff_center I p
         have hQQ : Q * (P * P.transpose) * Q.transpose = 1 := by
           rw [← Matrix.mul_assoc, hQP, Matrix.one_mul, ← Matrix.transpose_mul, hQP,
             Matrix.transpose_one]
@@ -511,15 +613,19 @@ namespace AdaptedChart
 variable {I} {p : M} (c : AdaptedChart I p)
 
 omit [I.Boundaryless] in
-private theorem continuousAt_Θ {x : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hx : x ∈ Metric.ball 0 c.R) : ContinuousAt c.Θ x := by
-  have h : LipschitzOnWith 2 c.Θ (Metric.ball 0 c.R) :=
-    LipschitzOnWith.of_dist_le_mul fun y hy z hz ↦ by
-      rw [dist_eq_norm y z]
-      exact_mod_cast c.dist_le y hy z hz
-  exact h.continuousOn.continuousAt (Metric.isOpen_ball.mem_nhds hx)
+/-- The parametrization of an adapted chart is continuous on the ball, being Lipschitz there. -/
+theorem continuousOn_Θ : ContinuousOn c.Θ (Metric.ball 0 c.R) :=
+  (LipschitzOnWith.of_dist_le_mul (K := 2) fun x hx y hy ↦ by
+    simpa [dist_eq_norm] using c.dist_le x hx y hy).continuousOn
 
 omit [I.Boundaryless] in
+/-- The parametrization is continuous at each point of the ball. -/
+private theorem continuousAt_Θ {x : EuclideanSpace ℝ (Fin (finrank ℝ E))}
+    (hx : x ∈ Metric.ball 0 c.R) : ContinuousAt c.Θ x :=
+  c.continuousOn_Θ.continuousAt (Metric.isOpen_ball.mem_nhds hx)
+
+omit [I.Boundaryless] in
+/-- The centre of the ball belongs to it. -/
 private theorem zero_mem : (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) ∈ Metric.ball 0 c.R :=
   Metric.mem_ball_self c.R_pos
 
@@ -567,6 +673,7 @@ private theorem flatM_of_isFlatAt {f : M → ℝ} {x : EuclideanSpace ℝ (Fin (
   gcongr
 
 omit [I.Boundaryless] in
+/-- A function that is flat in the coordinates at the centre is flat at `p`. -/
 private theorem flatM_of_isFlatAt_zero {f : M → ℝ} (h : IsFlatAt (f ∘ c.Θ) 0) : FlatM f p := by
   have := c.flatM_of_isFlatAt (f := f) (x := 0) (by simpa using c.R_pos) h
   rwa [c.map_zero] at this
@@ -648,10 +755,9 @@ theorem preconnectedSpace_of_isRiemannianManifold : PreconnectedSpace M := by
   have hpq : Manifold.riemannianEDist I p q < ⊤ := by
     rw [← IsRiemannianManifold.out (I := I)]
     exact edist_lt_top p q
-  obtain ⟨γ, hγp, hγq, hγ, -⟩ := Manifold.exists_lt_of_riemannianEDist_lt hpq
-  refine ⟨γ '' Set.Icc 0 1, Set.subset_univ _, ?_, ?_, isPreconnected_Icc.image _ hγ.continuousOn⟩
-  · exact ⟨0, by simp, hγp⟩
-  · exact ⟨1, by simp, hγq⟩
+  obtain ⟨γ⟩ := joined_of_riemannianEDist_lt_top hpq
+  exact ⟨Set.range γ, Set.subset_univ _, ⟨0, γ.source⟩, ⟨1, γ.target⟩,
+    isPreconnected_range γ.continuous⟩
 
 /-- An eigenfunction that is flat at a point vanishes identically. -/
 private theorem eq_zero_of_flatM {u : M → ℝ} (hu : ContMDiff I 𝓘(ℝ) ∞ u) {l : ℝ}
@@ -705,7 +811,6 @@ private theorem flatM_of_flatM_sum {p : M} (s : Finset ℝ) (u : ℝ → M → �
     (hu : ∀ l, ContMDiff I 𝓘(ℝ) ∞ (u l))
     (heq : ∀ l ∈ s, ∀ x, TauCeti.Manifold.laplaceBeltrami I (u l) x = -l * u l x)
     (h : FlatM (fun x ↦ ∑ l ∈ s, u l x) p) : ∀ l ∈ s, FlatM (u l) p := by
-  classical
   have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   induction s using Finset.induction_on generalizing u with
   | empty => simp
@@ -747,7 +852,6 @@ omit [Nonempty M] in
 /-- A function of `E_L` that is flat at a point vanishes identically. -/
 private theorem eq_zero_of_mem_of_flatM (h : S.IsLaplace I) {Λ : ℝ} {f : M → ℝ} (hf : f ∈ S.E Λ)
     {p : M} (hflat : FlatM f p) : f = 0 := by
-  classical
   set s : Finset ℝ := (S.idx Λ).image fun i ↦ S.lam i ^ 2
   set u : ℝ → M → ℝ := fun l x ↦
     ∑ i ∈ (S.idx Λ).filter (fun i ↦ S.lam i ^ 2 = l), S.coef f i * S.φ i x with hu

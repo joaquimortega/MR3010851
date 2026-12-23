@@ -25,3 +25,7 @@ Let `(Θ,R,J,A)` be an adapted chart at `w₀`. For `n` large `w_n = Θ(x_n)`, `
   `BlowUp/Steps.lean` (change of variables, the bounds, harmonicity of the limit, Step 5), `BlowUp.lean` (assembly).
 * The equation of `G_n` is computed directly for the finite sum `∑ b_i e^{λ_i ρ s} ψ_i(a + ρx)`; no separate change-of-variables lemma for `divForm`.
 * The tail is taken once, before Ascoli, together with the condition `d(w_n, w₀) + ρ_n ≤ R/2` (F12). The constant `n + 1` of the negation is kept as a sequence `N_n → ∞`.
+* Quality pass: `BlowUp.divForm_rescaled` uses private lemmas for the derivatives of `BlowUp.rescaled` and the
+  private `BlowUp.flux`. Step 5 uses, in `Steps.lean`, the private `AdaptedChart.rescaledSet` (the set `B_n`) with
+  `image_rescaledSet`, `setIntegral_inter_ball_eq` (change of variables) and `setIntegral_rescaledSet_sq_le`.
+  `BlowUp.norm_add_smul_le` is the common bound `‖a + ρ y‖ ≤ ‖a‖ + ρ T`.

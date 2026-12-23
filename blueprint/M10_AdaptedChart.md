@@ -20,3 +20,7 @@ Depends on M08 (0, 1), M09, `BL.Manifold.{Setup,Chart,Bridge,Volume}`.
 * The facts on flat functions of M08.0 are used from `ZeroSet.lean` (`isFlatAt_of_iteratedFDeriv_eq_zero`, `IsFlatAt.fderiv_apply`).
 * `J = |det P| √det g` and `A = |det P| · P⁻¹ (√det g · g⁻¹) P⁻ᵀ`, `P` the matrix of the orthonormal basis of
   `T_pM` in `finBasis`; the pulled back metric `PᵀgP` is used only at the centre.
+* Quality pass: the chart is built from the private `tangentOrtho`, `orthoBasis`, `linearCoords`, `chartParam`,
+  `exists_radius_dist_chartParam`, `exists_radius_chartParam`, `transpose_mul_chartGramMatrix_mul`,
+  `abs_det_mul_chartVolumeDensity`, `isSymm_chartCoeff`, `chartCoeff_center`. `AdaptedChart.continuousOn_Θ` is public.
+  `preconnectedSpace_of_isRiemannianManifold` uses Tau Ceti's `joined_of_riemannianEDist_lt_top`.

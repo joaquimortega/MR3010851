@@ -41,23 +41,17 @@ variable {m : ℕ}
 
 /-- The change of variables `y = a + ρ x` in an integral over `ℝ^m`. -/
 private lemma setIntegral_affine_image (a : EuclideanSpace ℝ (Fin m)) {ρ : ℝ} (hρ : 0 < ρ)
-    (s : Set (EuclideanSpace ℝ (Fin m))) (hs : MeasurableSet s)
-    (hs' : MeasurableSet ((fun x ↦ a + ρ • x) '' s)) (g : EuclideanSpace ℝ (Fin m) → ℝ) :
+    {s : Set (EuclideanSpace ℝ (Fin m))} (hs : MeasurableSet s)
+    (g : EuclideanSpace ℝ (Fin m) → ℝ) :
     ∫ y in (fun x ↦ a + ρ • x) '' s, g y = ρ ^ m * ∫ x in s, g (a + ρ • x) := by
-  have hinj : Function.Injective fun x : EuclideanSpace ℝ (Fin m) ↦ a + ρ • x :=
-    fun x y hxy ↦ smul_right_injective _ hρ.ne' (add_left_cancel hxy)
-  set F := ((fun x ↦ a + ρ • x) '' s).indicator g with hF
-  have h1 : (fun x ↦ F (a + ρ • x)) = s.indicator fun x ↦ g (a + ρ • x) := by
-    ext x
-    by_cases hx : x ∈ s
-    · rw [hF, Set.indicator_of_mem (Set.mem_image_of_mem _ hx), Set.indicator_of_mem hx]
-    · rw [hF, Set.indicator_of_notMem (fun h ↦ hx (hinj.mem_set_image.1 h)),
-        Set.indicator_of_notMem hx]
-  have h2 : ∫ x, F (a + ρ • x) = (ρ ^ m)⁻¹ * ∫ y, F y := by
-    rw [Measure.integral_comp_smul volume (fun x ↦ F (a + x)) ρ, integral_add_left_eq_self F a,
-      finrank_euclideanSpace_fin, abs_of_pos (by positivity), smul_eq_mul]
-  rw [← integral_indicator hs', ← integral_indicator hs, ← h1, ← hF, h2, ← mul_assoc,
-    mul_inv_cancel₀ (by positivity), one_mul]
+  have h := integral_image_eq_integral_abs_det_fderiv_smul volume (f := fun x ↦ a + ρ • x)
+    (f' := fun _ ↦ ρ • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m))) hs
+    (fun x _ ↦ (((hasFDerivAt_id x).const_smul ρ).const_add a).hasFDerivWithinAt)
+    (fun x _ y _ hxy ↦ smul_right_injective _ hρ.ne' (add_left_cancel hxy)) g
+  have hdet : (ρ • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin m))).det = ρ ^ m := by
+    simp [ContinuousLinearMap.det]
+  rw [h, ← integral_const_mul]
+  simp only [hdet, abs_of_pos (pow_pos hρ m), smul_eq_mul]
 
 /-- The integral over `s ⊆ (-T, T)` of a partial integral of a nonnegative continuous function is
 well defined. -/
@@ -95,23 +89,21 @@ namespace AdaptedChart
 variable {p : M} (c : AdaptedChart I p)
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
-private lemma continuousOn_Θ : ContinuousOn c.Θ (Metric.ball 0 c.R) :=
-  (LipschitzOnWith.of_dist_le_mul (K := 2) fun x hx y hy ↦ by
-    simpa [dist_eq_norm] using c.dist_le x hx y hy).continuousOn
-
-omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
-private lemma injOn_Θ : Set.InjOn c.Θ (Metric.ball 0 c.R) := fun x hx y hy hxy ↦ by
-  have h := c.le_dist x hx y hy
-  rw [hxy, dist_self, mul_zero] at h
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 h)
+/-- The parametrization of an adapted chart agrees on the ball with a measurable map. -/
+private lemma exists_measurable_eqOn_Θ :
+    ∃ Θ' : EuclideanSpace ℝ (Fin (finrank ℝ E)) → M,
+      Measurable Θ' ∧ Set.EqOn Θ' c.Θ (Metric.ball 0 c.R) := by
+  classical
+  exact ⟨(Metric.ball 0 c.R).piecewise c.Θ (fun _ ↦ p),
+    c.continuousOn_Θ.measurable_piecewise continuousOn_const measurableSet_ball,
+    Set.piecewise_eqOn _ _ _⟩
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
 /-- The change of variables `y = Θ x`. -/
 private lemma setIntegral_image {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hs : s ⊆ Metric.ball 0 c.R) (hsm : MeasurableSet s) {g : M → ℝ} (hg : Continuous g)
-    {Θ' : EuclideanSpace ℝ (Fin (finrank ℝ E)) → M} (hΘ' : Measurable Θ')
-    (heq : Set.EqOn Θ' c.Θ (Metric.ball 0 c.R)) :
+    (hs : s ⊆ Metric.ball 0 c.R) (hsm : MeasurableSet s) {g : M → ℝ} (hg : Continuous g) :
     ∫ y in c.Θ '' s, g y ∂riemannianVolume I M = ∫ x in s, c.J x * g (c.Θ x) := by
+  obtain ⟨Θ', hΘ', heq⟩ := c.exists_measurable_eqOn_Θ
   have hJ : AEMeasurable (fun x ↦ ENNReal.ofReal (c.J x)) (volume.restrict s) :=
     ((c.contDiffOn_J.continuousOn.mono hs).aemeasurable hsm).ennreal_ofReal
   have hmap : Measure.map Θ' ((volume.restrict s).withDensity fun x ↦ ENNReal.ofReal (c.J x)) =
@@ -128,6 +120,118 @@ private lemma setIntegral_image {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E
   refine setIntegral_congr_fun hsm fun x hx ↦ ?_
   simp only [smul_eq_mul]
   rw [ENNReal.toReal_ofReal (c.J_pos x (hs hx)).le, heq (hs hx)]
+
+/-! ### The traces of the sets `A ∩ B(w, ρ)` in the rescaled variables -/
+
+/-- The set of the `y` in the closed ball of radius `2` with `Θ(x + ρ y) ∈ A ∩ B(Θ x, ρ)`. -/
+private noncomputable def rescaledSet (x : EuclideanSpace ℝ (Fin (finrank ℝ E))) (ρ : ℝ)
+    (A : Set M) :
+    Set (EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
+  Metric.closedBall 0 2 ∩ (fun y ↦ x + ρ • y) ⁻¹' (c.Θ ⁻¹' (A ∩ Metric.ball (c.Θ x) ρ))
+
+variable {x : EuclideanSpace ℝ (Fin (finrank ℝ E))} {ρ : ℝ} {A : Set M}
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The points `x + ρ y`, `|y| ≤ 2`, stay in the ball of radius `R / 2`. -/
+private lemma norm_add_smul_lt (hρ : 0 < ρ) (hx : ‖x‖ + 16 * ρ < c.R / 2)
+    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))} (hy : ‖y‖ ≤ 2) : ‖x + ρ • y‖ < c.R / 2 :=
+  (BlowUp.norm_add_smul_le x hρ.le hy).trans_lt (by linarith)
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The map `y ↦ x + ρ y` sends the closed ball of radius `2` into the ball of the chart. -/
+private lemma mapsTo_add_smul (hρ : 0 < ρ) (hx : ‖x‖ + 16 * ρ < c.R / 2) :
+    Set.MapsTo (fun y ↦ x + ρ • y)
+      (Metric.closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 2) (Metric.ball 0 c.R) :=
+  fun _ hy ↦ mem_ball_zero_iff.2 ((c.norm_add_smul_lt hρ hx (mem_closedBall_zero_iff.1 hy)).trans
+    (by linarith [c.R_pos]))
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The rescaled set is measurable. -/
+private lemma measurableSet_rescaledSet (hρ : 0 < ρ) (hx : ‖x‖ + 16 * ρ < c.R / 2)
+    (hA : MeasurableSet A) : MeasurableSet (c.rescaledSet x ρ A) := by
+  obtain ⟨Θ', hΘ', heq⟩ := c.exists_measurable_eqOn_Θ
+  have h : c.rescaledSet x ρ A = Metric.closedBall 0 2 ∩
+      (fun y ↦ Θ' (x + ρ • y)) ⁻¹' (A ∩ Metric.ball (c.Θ x) ρ) := by
+    refine Set.ext fun y ↦ and_congr_right fun hy ↦ ?_
+    have e : Θ' (x + ρ • y) = c.Θ (x + ρ • y) := heq (c.mapsTo_add_smul hρ hx hy)
+    rw [Set.mem_preimage, Set.mem_preimage, Set.mem_preimage, e]
+  rw [h]
+  exact measurableSet_closedBall.inter
+    ((hΘ'.comp ((measurable_const_smul ρ).const_add x)) (hA.inter measurableSet_ball))
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The image of the rescaled set is `A ∩ B(Θ x, ρ)`, if this ball is well inside the image of
+the chart. -/
+private lemma image_rescaledSet (hρ : 0 < ρ) (hx : ‖x‖ + 16 * ρ < c.R / 2)
+    (hd : dist (c.Θ x) p + ρ ≤ c.R / 2) :
+    c.Θ '' ((fun y ↦ x + ρ • y) '' c.rescaledSet x ρ A) = A ∩ Metric.ball (c.Θ x) ρ := by
+  refine Set.Subset.antisymm ?_ fun z hz ↦ ?_
+  · rintro _ ⟨_, ⟨y, ⟨-, hyA⟩, rfl⟩, rfl⟩
+    exact hyA
+  have hxR : x ∈ Metric.ball 0 c.R := mem_ball_zero_iff.2 (by linarith [c.R_pos])
+  have hz0 : z ∈ Metric.ball p (c.R / 2) :=
+    Metric.ball_subset_ball' (hd.trans_eq' (add_comm _ _)) hz.2
+  obtain ⟨u, hu, rfl⟩ := c.ball_subset hz0
+  have h1 : ‖u - x‖ < 2 * ρ := by
+    refine (c.le_dist u hu _ hxR).trans_lt ?_
+    exact mul_lt_mul_of_pos_left (Metric.mem_ball.1 hz.2) two_pos
+  set y := ρ⁻¹ • (u - x) with hy
+  have huy : x + ρ • y = u := by rw [hy, smul_inv_smul₀ hρ.ne', add_sub_cancel]
+  have hy2 : ‖y‖ ≤ 2 := by
+    rw [hy, norm_smul, norm_inv, Real.norm_of_nonneg hρ.le, inv_mul_le_iff₀ hρ, mul_comm]
+    exact h1.le
+  refine ⟨u, ⟨y, ⟨mem_closedBall_zero_iff.2 hy2, ?_⟩, huy⟩, rfl⟩
+  rw [Set.mem_preimage, Set.mem_preimage, huy]
+  exact hz
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- **The change of variables** `z = Θ(x + ρ y)` in an integral over `A ∩ B(Θ x, ρ)`. -/
+private lemma setIntegral_inter_ball_eq (hρ : 0 < ρ) (hx : ‖x‖ + 16 * ρ < c.R / 2)
+    (hd : dist (c.Θ x) p + ρ ≤ c.R / 2) (hA : MeasurableSet A) {g : M → ℝ} (hg : Continuous g) :
+    ∫ z in A ∩ Metric.ball (c.Θ x) ρ, g z ∂riemannianVolume I M =
+      ρ ^ finrank ℝ E *
+        ∫ y in c.rescaledSet x ρ A, c.J (x + ρ • y) * g (c.Θ (x + ρ • y)) := by
+  have hsub : (fun y ↦ x + ρ • y) '' c.rescaledSet x ρ A ⊆ Metric.ball 0 c.R := by
+    rintro _ ⟨y, hy, rfl⟩
+    exact c.mapsTo_add_smul hρ hx hy.1
+  have hm : MeasurableSet ((fun y ↦ x + ρ • y) '' c.rescaledSet x ρ A) :=
+    (c.measurableSet_rescaledSet hρ hx hA).image_of_continuousOn_injOn (by fun_prop)
+      fun y _ z _ hyz ↦ smul_right_injective _ hρ.ne' (add_left_cancel hyz)
+  rw [← c.image_rescaledSet hρ hx hd, c.setIntegral_image hsub hm hg,
+    setIntegral_affine_image x hρ (c.measurableSet_rescaledSet hρ hx hA)]
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] [Nonempty M] in
+/-- The negation of (5.4) in the rescaled variables: the normalised trace
+`|f(w)|⁻¹ f(Θ(x + ρ y))`, `w = Θ x`, has a small norm on the rescaled set. -/
+private lemma setIntegral_rescaledSet_sq_le (hρ : 0 < ρ) (hx : ‖x‖ + 16 * ρ < c.R / 2)
+    (hd : dist (c.Θ x) p + ρ ≤ c.R / 2) (hA : MeasurableSet A) {f : M → ℝ} (hf : Continuous f)
+    (hfw : f (c.Θ x) ≠ 0) {N C : ℝ} (hN : 0 < N)
+    (hVpos : 0 < (riemannianVolume I M).real (Metric.ball (c.Θ x) ρ))
+    (hVle : (riemannianVolume I M).real (Metric.ball (c.Θ x) ρ) ≤ C * ρ ^ finrank ℝ E)
+    (hbad : N / (riemannianVolume I M).real (Metric.ball (c.Θ x) ρ) *
+      ∫ z in A ∩ Metric.ball (c.Θ x) ρ, f z ^ 2 ∂riemannianVolume I M < f (c.Θ x) ^ 2) :
+    ∫ y in c.rescaledSet x ρ A,
+      (|f (c.Θ x)|⁻¹ * f (c.Θ (x + ρ • y))) ^ 2 * c.J (x + ρ • y) ≤ C / N := by
+  have h1 : ∫ y in c.rescaledSet x ρ A,
+        (|f (c.Θ x)|⁻¹ * f (c.Θ (x + ρ • y))) ^ 2 * c.J (x + ρ • y) =
+      (f (c.Θ x) ^ 2)⁻¹ *
+        ∫ y in c.rescaledSet x ρ A, c.J (x + ρ • y) * f (c.Θ (x + ρ • y)) ^ 2 := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun (c.measurableSet_rescaledSet hρ hx hA) fun y _ ↦ ?_
+    simp only [mul_pow, inv_pow, sq_abs]
+    ring
+  have h2 := c.setIntegral_inter_ball_eq hρ hx hd hA (g := fun z ↦ f z ^ 2) (hf.pow 2)
+  rw [h2] at hbad
+  set J := ∫ y in c.rescaledSet x ρ A, c.J (x + ρ • y) * f (c.Θ (x + ρ • y)) ^ 2
+  set V := (riemannianVolume I M).real (Metric.ball (c.Θ x) ρ)
+  have h5 : 0 < f (c.Θ x) ^ 2 := pow_two_pos_of_ne_zero hfw
+  rw [h1, inv_mul_le_iff₀ h5, mul_div_assoc', le_div_iff₀ hN]
+  rw [div_mul_eq_mul_div, div_lt_iff₀ hVpos] at hbad
+  refine le_of_mul_le_mul_left ?_ (pow_pos hρ (finrank ℝ E))
+  calc ρ ^ finrank ℝ E * (J * N) = N * (ρ ^ finrank ℝ E * J) := by ring
+    _ ≤ f (c.Θ x) ^ 2 * V := hbad.le
+    _ ≤ f (c.Θ x) ^ 2 * (C * ρ ^ finrank ℝ E) := mul_le_mul_of_nonneg_left hVle h5.le
+    _ = ρ ^ finrank ℝ E * (f (c.Θ x) ^ 2 * C) := by ring
 
 end AdaptedChart
 
@@ -202,9 +306,8 @@ theorem rescaled_bounds {C₁ κ : ℝ} (hC₁ : 0 < C₁) (hκ : 0 < κ)
   have hB0 : 0 ≤ B := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans hBK) hK
   have hsp (X : EuclideanSpace ℝ (Fin (finrank ℝ E) ⊕ Unit)) (hX : ‖X‖ ≤ 8) :
       ‖x + ρ • BlowUp.spatial X‖ < c.R / 2 := by
-    refine lt_of_le_of_lt ((norm_add_le _ _).trans (add_le_add_right ?_ _)) (hx)
-    rw [norm_smul, Real.norm_of_nonneg (hρ).le, mul_comm]
-    exact mul_le_mul_of_nonneg_right (by linarith [BlowUp.norm_spatial_le X]) (hρ).le
+    exact (norm_add_smul_le x hρ.le (T := 16) (by linarith [norm_spatial_le X])).trans_lt
+      (by linarith)
   have hspR (X : EuclideanSpace ℝ (Fin (finrank ℝ E) ⊕ Unit)) (hX : ‖X‖ ≤ 8) :
       x + ρ • BlowUp.spatial X ∈ Metric.ball 0 c.R :=
     mem_ball_zero_iff.2 ((hsp X hX).trans (by linarith [c.R_pos]))
@@ -361,74 +464,21 @@ theorem false_of_tendsto_trace (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {�
   obtain ⟨Cv, -, hvol⟩ := hloc.exists_volume_le
   obtain ⟨cv, hcv, hvol'⟩ := hloc.exists_le_volume
   set w : ℕ → M := fun n ↦ c.Θ (x n)
-  have hxR (n : ℕ) : x n ∈ Metric.ball 0 c.R :=
-    mem_ball_zero_iff.2 (by linarith [hx n, hρ n, c.R_pos])
-  -- Step 5
-  classical
-  set Θ' : EuclideanSpace ℝ (Fin (finrank ℝ E)) → M :=
-    (Metric.ball 0 c.R).piecewise c.Θ (fun _ ↦ w₀)
-  have hΘ' : Measurable Θ' :=
-    c.continuousOn_Θ.measurable_piecewise continuousOn_const measurableSet_ball
-  have hΘ'eq : Set.EqOn Θ' c.Θ (Metric.ball 0 c.R) := Set.piecewise_eqOn _ _ _
-  set Bs : ℕ → Set (EuclideanSpace ℝ (Fin (finrank ℝ E))) := fun n ↦ Metric.closedBall 0 2 ∩
-    (fun y ↦ Θ' (x n + ρ n • y)) ⁻¹' (A n ∩ Metric.ball (w n) (ρ n))
-  have hBsm (n : ℕ) : MeasurableSet (Bs n) :=
-    measurableSet_closedBall.inter
-      ((hΘ'.comp ((measurable_const_smul (ρ n)).const_add (x n)))
-        ((hA n).inter measurableSet_ball))
-  have haff2 (n : ℕ) (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) (hy : ‖y‖ ≤ 2) :
-      ‖x n + ρ n • y‖ < c.R / 2 := by
-    refine lt_of_le_of_lt ((norm_add_le _ _).trans (add_le_add_right ?_ _)) (hx n)
-    rw [norm_smul, Real.norm_of_nonneg (hρ n).le, mul_comm]
-    exact mul_le_mul_of_nonneg_right (by linarith) (hρ n).le
-  have haff (n : ℕ) (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) (hy : ‖y‖ ≤ 2) :
-      x n + ρ n • y ∈ Metric.ball 0 c.R :=
-    mem_ball_zero_iff.2 ((haff2 n y hy).trans (by linarith [c.R_pos]))
+  set Bs : ℕ → Set (EuclideanSpace ℝ (Fin (finrank ℝ E))) := fun n ↦
+    c.rescaledSet (x n) (ρ n) (A n)
+  have hBsm (n : ℕ) : MeasurableSet (Bs n) := c.measurableSet_rescaledSet (hρ n) (hx n) (hA n)
+  have hmaps (n : ℕ) := c.mapsTo_add_smul (hρ n) (hx n)
   set W : ℕ → EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ := fun n y ↦ c.J (x n + ρ n • y)
-  have himage (n : ℕ) : c.Θ '' ((fun y ↦ x n + ρ n • y) '' Bs n) =
-      A n ∩ Metric.ball (w n) (ρ n) := by
-    refine Set.Subset.antisymm ?_ fun z hz ↦ ?_
-    · rintro _ ⟨_, ⟨y, ⟨hy, hyA⟩, rfl⟩, rfl⟩
-      rw [mem_closedBall_zero_iff] at hy
-      rwa [Set.mem_preimage, hΘ'eq (haff n y hy)] at hyA
-    have hz0 : z ∈ Metric.ball w₀ (c.R / 2) :=
-      Metric.ball_subset_ball' (hd n |>.trans_eq' (add_comm _ _)) hz.2
-    obtain ⟨u, hu, rfl⟩ := c.ball_subset hz0
-    have h1 : ‖u - x n‖ < 2 * ρ n := by
-      refine (c.le_dist u hu _ (hxR n)).trans_lt ?_
-      exact mul_lt_mul_of_pos_left (Metric.mem_ball.1 hz.2) two_pos
-    set y := (ρ n)⁻¹ • (u - x n) with hy
-    have huy : x n + ρ n • y = u := by
-      rw [hy, smul_inv_smul₀ (hρ n).ne', add_sub_cancel]
-    have hy2 : ‖y‖ ≤ 2 := by
-      rw [hy, norm_smul, norm_inv, Real.norm_of_nonneg (hρ n).le,
-        inv_mul_le_iff₀ (hρ n), mul_comm]
-      exact h1.le
-    refine ⟨u, ⟨y, ⟨mem_closedBall_zero_iff.2 hy2, ?_⟩, huy⟩, rfl⟩
-    rw [Set.mem_preimage, huy, hΘ'eq hu]
-    exact hz
-  have hchange (n : ℕ) (g : M → ℝ) (hg : Continuous g) :
-      ∫ z in A n ∩ Metric.ball (w n) (ρ n), g z ∂riemannianVolume I M =
-        ρ n ^ finrank ℝ E * ∫ y in Bs n, W n y * g (c.Θ (x n + ρ n • y)) := by
-    have hsub' : (fun y ↦ x n + ρ n • y) '' Bs n ⊆ Metric.ball 0 c.R := by
-      rintro _ ⟨y, hy, rfl⟩
-      exact haff n y (mem_closedBall_zero_iff.1 hy.1)
-    have hm' : MeasurableSet ((fun y ↦ x n + ρ n • y) '' Bs n) :=
-      (hBsm n).image_of_continuousOn_injOn (by fun_prop)
-        fun y _ z _ hyz ↦ smul_right_injective _ (hρ n).ne' (add_left_cancel hyz)
-    rw [← himage n, c.setIntegral_image hsub' hm' hg hΘ' hΘ'eq,
-      setIntegral_affine_image (x n) (hρ n) _ (hBsm n) hm']
   obtain ⟨Wb, hWb⟩ := (isCompact_closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E)))
     (c.R / 2)).exists_bound_of_continuousOn (f := c.J)
     (c.contDiffOn_J.continuousOn.mono
       (Metric.closedBall_subset_ball (by linarith [c.R_pos])))
-  have hmaps2 (n : ℕ) : Set.MapsTo (fun y ↦ x n + ρ n • y)
-      (Metric.closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 2) (Metric.ball 0 c.R) :=
-    fun y hy ↦ haff n y (mem_closedBall_zero_iff.1 hy)
   have hvolρ (n : ℕ) : 0 < (riemannianVolume I M).real (Metric.ball (w n) (ρ n)) :=
     lt_of_lt_of_le (mul_pos hcv (pow_pos (hρ n) _)) (hvol' _ (hρ n) (hρ1 n) _)
+  -- the mass of the rescaled sets is bounded below
   have hWlow (n : ℕ) : δ * cv ≤ ∫ y in Bs n, W n y := by
-    have h1 := hchange n (fun _ ↦ 1) continuous_const
+    have h1 := c.setIntegral_inter_ball_eq (hρ n) (hx n) (hd n) (hA n) (g := fun _ ↦ 1)
+      continuous_const
     simp only [mul_one, setIntegral_const, smul_eq_mul] at h1
     refine le_of_mul_le_mul_left ?_ (pow_pos (hρ n) (finrank ℝ E))
     rw [← h1]
@@ -438,44 +488,23 @@ theorem false_of_tendsto_trace (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E) {�
     rw [mul_comm]
     exact hvol' _ (hρ n) (hρ1 n) _
   set Fs : ℕ → EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℝ :=
-    fun n y ↦ |f n (w n)|⁻¹ * f n (c.Θ (x n + ρ n • y)) with hFs
-  have hupper (n : ℕ) : ∫ y in Bs n, Fs n y ^ 2 * W n y ≤ Cv / N n := by
-    have h1 : ∫ y in Bs n, Fs n y ^ 2 * W n y =
-        (f n (w n) ^ 2)⁻¹ * ∫ y in Bs n, W n y * f n (c.Θ (x n + ρ n • y)) ^ 2 := by
-      rw [← integral_const_mul]
-      refine setIntegral_congr_fun (hBsm n) fun y _ ↦ ?_
-      simp only [hFs, mul_pow, inv_pow, sq_abs]
-      ring
-    have h2 := hchange n (fun z ↦ f n z ^ 2) ((hfc n).pow 2)
-    have h3 : N n / (riemannianVolume I M).real (Metric.ball (w n) (ρ n)) *
-        ∫ z in A n ∩ Metric.ball (w n) (ρ n), f n z ^ 2 ∂riemannianVolume I M <
-        f n (w n) ^ 2 := hbad n
-    rw [h2] at h3
-    set J := ∫ y in Bs n, W n y * f n (c.Θ (x n + ρ n • y)) ^ 2
-    set V := (riemannianVolume I M).real (Metric.ball (w n) (ρ n)) with hV
-    have h4 : V ≤ Cv * ρ n ^ finrank ℝ E := hvol _ (hρ n) _
-    have h5 : 0 < f n (w n) ^ 2 := pow_two_pos_of_ne_zero (hfw n)
-    rw [h1, inv_mul_le_iff₀ h5, mul_div_assoc', le_div_iff₀ (hN n)]
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (hvolρ n)] at h3
-    refine le_of_mul_le_mul_left ?_ (pow_pos (hρ n) (finrank ℝ E))
-    calc ρ n ^ finrank ℝ E * (J * N n) = N n * (ρ n ^ finrank ℝ E * J) := by ring
-      _ ≤ f n (w n) ^ 2 * V := h3.le
-      _ ≤ f n (w n) ^ 2 * (Cv * ρ n ^ finrank ℝ E) := mul_le_mul_of_nonneg_left h4 h5.le
-      _ = ρ n ^ finrank ℝ E * (f n (w n) ^ 2 * Cv) := by ring
+    fun n y ↦ |f n (w n)|⁻¹ * f n (c.Θ (x n + ρ n • y))
+  have hupper (n : ℕ) : ∫ y in Bs n, Fs n y ^ 2 * W n y ≤ Cv / N n :=
+    c.setIntegral_rescaledSet_sq_le (hρ n) (hx n) (hd n) (hA n) (hfc n) (hfw n) (hN n)
+      (hvolρ n) (hvol _ (hρ n) _) (hbad n)
+  have hJ0 (n : ℕ) (y) (hy : y ∈ Metric.closedBall (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 2) :
+      0 ≤ W n y := (c.J_pos _ (hmaps n hy)).le
   refine not_tendsto_setIntegral (ι := Fin (finrank ℝ E)) (R := 2) (c := δ * cv) (W := Wb)
-    (mul_pos hδ hcv) (B := Bs) (fun n ↦ hBsm _) (fun n ↦ Set.inter_subset_left)
-    (w := W) (fun n ↦ ?_) (fun n y hy ↦ ?_) (fun n ↦ hWlow _)
-    (F := Fs) (F₀ := F₀) (fun n ↦ ?_) hF₀ ?_ hzeros ?_
-  · exact c.contDiffOn_J.continuousOn.comp (by fun_prop) (hmaps2 _)
-  · have hy' : ‖y‖ ≤ 2 := mem_closedBall_zero_iff.1 hy
-    refine ⟨(c.J_pos _ (haff _ y hy')).le, (le_abs_self _).trans (hWb _ ?_)⟩
-    exact mem_closedBall_zero_iff.2 (haff2 _ y hy').le
+    (mul_pos hδ hcv) (B := Bs) hBsm (fun n ↦ Set.inter_subset_left)
+    (w := W) (fun n ↦ ?_) (fun n y hy ↦ ⟨hJ0 n y hy, (le_abs_self _).trans (hWb _ ?_)⟩)
+    hWlow (F := Fs) (F₀ := F₀) (fun n ↦ ?_) hF₀ hlim hzeros ?_
+  · exact c.contDiffOn_J.continuousOn.comp (by fun_prop) (hmaps _)
+  · exact mem_closedBall_zero_iff.2
+      (c.norm_add_smul_lt (hρ n) (hx n) (mem_closedBall_zero_iff.1 hy)).le
   · exact continuousOn_const.mul ((hfc _).comp_continuousOn
-      (c.continuousOn_Θ.comp (by fun_prop) (hmaps2 _)))
-  · exact hlim
-  · refine squeeze_zero (fun n ↦ setIntegral_nonneg (hBsm _) fun y hy ↦ ?_)
-      (fun n ↦ hupper n) (hNtop.const_div_atTop Cv)
-    exact mul_nonneg (sq_nonneg _) (c.J_pos _ (haff _ y (mem_closedBall_zero_iff.1 hy.1))).le
+      (c.continuousOn_Θ.comp (by fun_prop) (hmaps _)))
+  · exact squeeze_zero (fun n ↦ setIntegral_nonneg (hBsm _) fun y hy ↦
+      mul_nonneg (sq_nonneg _) (hJ0 n y hy.1)) hupper (hNtop.const_div_atTop Cv)
 
 end BlowUp
 
