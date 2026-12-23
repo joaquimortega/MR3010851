@@ -34,7 +34,7 @@ theorem integral_mul_divForm_transpose_eq_zero_of_tendsto {Ω : Set (EuclideanSp
     (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (hs : tsupport φ ⊆ Ω) :
     ∫ x, G₀ x * divForm (fun y ↦ (A₀ y).transpose) φ x = 0
 ```
-(not compiled). The classical conclusion needs elliptic regularity, or `G₀ ∈ C²` as a hypothesis. If the authors do not want this theorem: change the docstring to "the case of Remark 5.10 in which the limit metric is Euclidean", and README accordingly.
+(the statement elaborates; I checked it with `sorry`). The classical conclusion needs elliptic regularity, or `G₀ ∈ C²` as a hypothesis. If the authors do not want this theorem: change the docstring to "the case of Remark 5.10 in which the limit metric is Euclidean", and README accordingly.
 
 **F3 (M10.2(e), major: step not justified).** "Finitely many sets `Θ_p(B(0,R_p/2))` cover `M` … then `f` is flat at `Θ_p(x)` in the sense of distances." This needs a neighbourhood of `Θ_p(x)` contained in `Θ_p(B(0,R_p))`. The structure gives it only near `p` (`ball_subset`). For `|x| < R/2` one has only `d(Θx,p) < R`, so nothing follows (without invariance of domain).
 *Fix*: use `Θ_p(B(0,R_p/8))`. They contain `B(p,R_p/16)` (`ball_subset`, `le_dist`), so finitely many cover `M`. For `|x| < R/8`: `d(Θx,p) ≤ 2|x| < R/4`, so `B(Θx,R/4) ⊆ B(p,R/2) ⊆ Θ(B(0,R))`; for `q'` in that ball, `q' = Θ(y)`, `|y-x| ≤ 2d(q',Θx)`, and `f(q') = O(|y-x|^n) = O(d(q',Θx)^n)`. Write this as a lemma.
