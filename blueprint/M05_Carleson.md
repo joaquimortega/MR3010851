@@ -11,3 +11,8 @@ Depends on M01, M04, `BL.Estimates`, `BL.PlancherelPolya` (`exists_colouring`). 
    (⇒) Points of one colour are `ε/Λ`-separated: at most `C(1+1)^m` of them are in `B(ξ,1/Λ)` (`exists_card_ball_le` with `R = 1`, applied to the points of that colour reindexed by `Fin`), and there are `N` colours.
    (⇐) At most `N₀` points in each ball of radius `1/Λ`: colour with `BL.exists_colouring` for the relation `d(z_{Lj},z_{Lk}) < 1/Λ`; `N = N₀+1`, `ε = 1`.
 5. `remark47`: `⟨f,K_Λ(z,·)⟩ = f(z)` (`reproducing`), `∫K_Λ(z,·)² = K_Λ(z,z) ≃ Λ^m ≃ k`.
+
+## Implementation notes
+* `lemma44`: the maximal separated set is obtained with `Nat.findGreatest` from the bound of `exists_card_ball_le`.
+* `theorem46` is the referee's proof through the vendored `theorem3`.
+* NOTEBOOK: in Lemma 4.4 the paper's `5r`-covering needs condition (2) for the radius `5c`; one must start with `c/5`.

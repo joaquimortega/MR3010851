@@ -13,3 +13,8 @@ Depends on M01, M03, `BL.Estimates`, `BL.PlancherelPolya`. `m = finrank ℝ E`, 
    `σ = 0`: `∫|∇u|² = 0` (`integral_norm_mgradient_sq`), and `∇u = 0` by continuity. `σ ≥ s₁`: M03 with `ρ = 1/σ`: `|h| ≤ eB` on the cylinder, `|∇u| ≤ C(σ+1)eB ≤ Ce(1+1/s₁)σB`. (The paper has `a = R₀/(2√λ)` and does not mention that small `λ > 0` need the spectral gap.)
 6. `exists_bernstein_sup`: `BL.SpectralSystem.IsLocalized.exists_bernstein` says `|f(x)-f(y)| ≤ CΛd(x,y)B`, so `f` is Lipschitz with constant `CΛB`, and `TauCeti…Gradient.Lipschitz.Basic` (`norm_mgradient_le`) bounds the gradient.
 7. `integral_norm_mgradient_sq_le`: `integral_norm_mgradient_sq` (`∑s_i²c_i²`, `s_i ≤ Λ`) and `integral_sq_eq_sum`.
+
+## Implementation notes
+* Proved as described. The private lemma `setIntegral_cylinder_mono` does all the enlargements of cylinders.
+* `corollary33`, case `σ = 0`: `∇u = 0` from `integral_norm_mgradient_sq` and the continuity of `‖∇u‖`.
+* NOTEBOOK: in Corollary 3.3 the paper takes `a = R₀/(2√λ)` and does not mention that small `λ > 0` need the spectral gap.
