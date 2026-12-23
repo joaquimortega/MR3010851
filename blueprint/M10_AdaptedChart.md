@@ -15,3 +15,8 @@ Depends on M08 (0, 1), M09, `BL.Manifold.{Setup,Chart,Bridge,Volume}`.
    (c) If `Δu = -λu` and `u` is flat at `p`, then `u = 0` near `p`: `v = u∘Θ` satisfies `divForm A v + λJv = 0` on `B(0,R)`; M09.
    (d) Then `u = 0`: `Z = {p : u = 0 near p}` is open and nonempty; closed: if `p ∈ closure Z`, `v = u∘Θ` has points `x_n → 0` near which it vanishes, so all the derivatives of `v` vanish at `x_n` and by continuity at `0`, so `v` is flat at `0` (M08.0), and (c). `M` is connected (it is not in the vendored files: `riemannianEDist I p q = edist p q < ⊤`, and `exists_lt_of_riemannianEDist_lt`, Mathlib `PathELength`, gives a `C¹` path from `p` to `q`).
    (e) If `V{f = 0} > 0`: finitely many sets `Θ_p(B(0,R_p/8))` cover `M` (they contain `B(p,R_p/16)`), so for one of them `{x : f(Θ_p x) = 0}` has positive measure (`measure_image`), and M08.1 gives a point `x` where `f∘Θ_p` is flat; then `f` is flat at `Θ_p(x)` in the sense of distances (write this as a lemma: `d(Θx,p) ≤ 2|x| < R/4`, so `B(Θx,R/4) ⊆ B(p,R/2) ⊆ Θ(B(0,R))`; for `q' = Θ(y)` in this ball `|y-x| ≤ 2d(q',Θx)`, so `f(q') = O(|y-x|^n) = O(d(q',Θx)^n)`). By (b)–(d) every `u_j = 0`, so `f = 0`. Contradiction.
+
+## Implementation notes
+* The facts on flat functions of M08.0 are used from `ZeroSet.lean` (`isFlatAt_of_iteratedFDeriv_eq_zero`, `IsFlatAt.fderiv_apply`).
+* `J = |det P| √det g` and `A = |det P| · P⁻¹ (√det g · g⁻¹) P⁻ᵀ`, `P` the matrix of the orthonormal basis of
+  `T_pM` in `finBasis`; the pulled back metric `PᵀgP` is used only at the centre.
