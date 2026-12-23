@@ -53,35 +53,6 @@ private lemma setIntegral_affine_image (a : EuclideanSpace ℝ (Fin m)) {ρ : �
   rw [h, ← integral_const_mul]
   simp only [hdet, abs_of_pos (pow_pos hρ m), smul_eq_mul]
 
-/-- The integral over `s ⊆ (-T, T)` of a partial integral of a nonnegative continuous function is
-well defined. -/
-private lemma integrableOn_slice {X : Type*} [TopologicalSpace X] [CompactSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [SecondCountableTopology X] {μ : Measure X}
-    [IsFiniteMeasure μ] {g : ℝ × X → ℝ} (hg : Continuous g) (U : Set X) (a b : ℝ) :
-    IntegrableOn (fun s ↦ ∫ w in U, g (s, w) ∂μ) (Set.Ioo a b) := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc.prod isCompact_univ).exists_bound_of_continuousOn
-    (s := Set.Icc a b ×ˢ (Set.univ : Set X)) hg.continuousOn
-  refine IntegrableOn.of_bound measure_Ioo_lt_top ?_ (C * μ.real U) ?_
-  · exact (hg.stronglyMeasurable.integral_prod_right' (ν := μ.restrict U)).aestronglyMeasurable
-  · refine ae_restrict_of_forall_mem measurableSet_Ioo fun s hs ↦ ?_
-    exact norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _)
-      fun w _ ↦ hC (s, w) ⟨Set.Ioo_subset_Icc_self hs, Set.mem_univ _⟩
-
-/-- Monotonicity of the integrals of a nonnegative continuous function over cylinders. -/
-private lemma integral_cylinder_mono {X : Type*} [TopologicalSpace X] [CompactSpace X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [SecondCountableTopology X] {μ : Measure X}
-    [IsFiniteMeasure μ] {g : ℝ × X → ℝ} (hg : Continuous g) (hg0 : ∀ p, 0 ≤ g p)
-    {U V : Set X} (hUV : U ⊆ V) {a b a' b' : ℝ} (ha : a' ≤ a) (hb : b ≤ b') :
-    ∫ s in Set.Ioo a b, ∫ w in U, g (s, w) ∂μ ≤ ∫ s in Set.Ioo a' b', ∫ w in V, g (s, w) ∂μ := by
-  have hint (s : ℝ) : Integrable (fun w ↦ g (s, w)) μ :=
-    (hg.comp (Continuous.prodMk_right s)).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
-  refine (setIntegral_mono_on (integrableOn_slice hg U a b) (integrableOn_slice hg V a b)
-    measurableSet_Ioo fun s _ ↦ ?_).trans (setIntegral_mono_set (integrableOn_slice hg V a' b')
-      (ae_of_all _ fun s ↦ integral_nonneg fun w ↦ hg0 _)
-      (ae_of_all _ (Set.Ioo_subset_Ioo ha hb)))
-  exact setIntegral_mono_set (hint s).integrableOn (ae_of_all _ fun w ↦ hg0 _) (ae_of_all _ hUV)
-
 end Helpers
 
 namespace AdaptedChart
@@ -258,15 +229,15 @@ theorem exists_abs_ext_le_of_good (h : S.IsLaplace I) (hm : 1 ≤ finrank ℝ E)
   set F := S.idx Λ
   set a := S.coef f
   set g : ℝ × M → ℝ := fun q ↦ ext S F a q.1 q.2 ^ 2
-  have hgc : Continuous g := (continuous_ext S F a).pow 2
   set I₆₄ := ∫ t in Set.Ioo (-(64 * ρ)) (64 * ρ),
     ∫ u in Metric.ball w (64 * ρ), g (t, u) ∂riemannianVolume I M
   have h1 := hsub F a z s (32 * ρ) (by positivity) (by linarith [h64])
   have h2 : ∫ t in Set.Ioo (s - 32 * ρ) (s + 32 * ρ),
       ∫ u in Metric.ball z (32 * ρ), g (t, u) ∂riemannianVolume I M ≤ I₆₄ := by
     have hs' := abs_le.1 hs
-    refine integral_cylinder_mono hgc (fun _ ↦ sq_nonneg _) ?_ (by linarith) (by linarith)
-    exact Metric.ball_subset_ball' (by linarith)
+    exact setIntegral_cylinder_mono (I := I) F a
+      (Set.Ioo_subset_Ioo (by linarith) (by linarith)) Set.Ioo_subset_Icc_self
+      (Metric.ball_subset_ball' (by linarith))
   set V := (riemannianVolume I M).real (Metric.ball w (64 * ρ))
   have hVpos : 0 < V :=
     lt_of_lt_of_le (by positivity) (hvol' _ (by positivity) (h64) w)

@@ -5,7 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import CarlesonLS.Carleson
 public import CarlesonLS.Sufficiency
 
 /-!

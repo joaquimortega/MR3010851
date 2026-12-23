@@ -33,7 +33,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] in
 /-- Integrals of the square of the extension over cylinders grow with the cylinder. -/
-private theorem setIntegral_cylinder_mono (F : Finset S.ι) (a : S.ι → ℝ) {s₀ s₁ : ℝ}
+theorem setIntegral_cylinder_mono (F : Finset S.ι) (a : S.ι → ℝ) {s₀ s₁ : ℝ}
     {A₁ A₂ : Set ℝ} {B₁ B₂ : Set M} (hA : A₁ ⊆ A₂) (hA₂ : A₂ ⊆ Set.Icc s₀ s₁) (hB : B₁ ⊆ B₂) :
     ∫ s in A₁, ∫ w in B₁, ext S F a s w ^ 2 ∂riemannianVolume I M ≤
       ∫ s in A₂, ∫ w in B₂, ext S F a s w ^ 2 ∂riemannianVolume I M := by

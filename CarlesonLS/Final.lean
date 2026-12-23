@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import CarlesonLS.Bridge
+public import CarlesonLS.Carleson
 public import CarlesonLS.Remarks
 
 /-!
