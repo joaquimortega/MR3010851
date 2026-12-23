@@ -19,3 +19,9 @@ Let `(Θ,R,J,A)` be an adapted chart at `w₀`. For `n` large `w_n = Θ(x_n)`, `
 *Change of variables for integrals* (a lemma to prove first): the image under `Θ` of `J dx` on `B(0,R)` is `V` restricted to `Θ(B(0,R))` (`measure_image` with `s = Θ⁻¹T∩B(0,R)`; `Θ` is continuous on the ball by `dist_le`), so `∫_{Θ(s)}g dV = ∫_s(g∘Θ)J` for measurable `s ⊆ B(0,R)`.
 
 *Suggested lemmas*: (i) sequences from the negation, with all the "for `n` large" conditions obtained by passing to a tail; (ii) bound on `|h_n|`; (iii) equation for `G_n`; (iv) Ascoli; (v) `F₀` analytic; (vi) Step 5.
+
+## Implementation notes
+* Files: `BlowUp/Tools.lean` (`ℝ^{m+1}`, the equation `BlowUp.divForm_rescaled`, convergence of the coefficients, Arzelà–Ascoli),
+  `BlowUp/Steps.lean` (change of variables, the bounds, harmonicity of the limit, Step 5), `BlowUp.lean` (assembly).
+* The equation of `G_n` is computed directly for the finite sum `∑ b_i e^{λ_i ρ s} ψ_i(a + ρx)`; no separate change-of-variables lemma for `divForm`.
+* The tail is taken once, before Ascoli, together with the condition `d(w_n, w₀) + ρ_n ≤ R/2` (F12). The constant `n + 1` of the negation is kept as a sequence `N_n → ∞`.
