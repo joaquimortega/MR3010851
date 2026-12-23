@@ -25,3 +25,9 @@ For `ρ > 1` apply the case `ρ = 1`; and `1/min(ρ,1) ≤ (1+ρ)/ρ`.
 * Time: `|u(z,s) - u(z,t)| ≤ |s-t| sup|u_s| ≤ (3C₁/ρ)|s-t|B` (mean value theorem).
 * Space: fix `s`; `v = η₁·u(·,s)` with `η₁` the cut-off for `(z, ρ/2)`. `v` is smooth on `M` and `|∇v| ≤ |∇η₁||u| + η₁|∇u| ≤ (2C₀/ρ + 3C₁/ρ)B` everywhere (both terms vanish off `B(z,ρ/2)`: there `η₁ = 0` in a neighbourhood or `∇η₁=0` at a minimum point). By `BL.abs_sub_le_of_norm_mgradient_le`
   `|v(w)-v(z)| ≤ (2C₀+3C₁)/ρ · d(z,w) B`, and `v = u(·,s)` at `z` and at `w` if `d(z,w) ≤ κ₀ρ/2 = κρ`.
+
+## Implementation notes
+* The computation at an interior maximum is the lemma `energy_at_max` (space and time derivatives separately, no tangent space of `M × ℝ`); the real-number inequality is `bernstein_ineq`.
+* Constants: `D = C₀ + c` (`C₀` of M02, `c` a bound of `b'`, `b''` for a `ContDiffBump` `b`), `c₂ = 2C₀ + 2C₀² + 2c² + 2c`, `A₀ = 2K + 8D² + c₂ + 1`, `C² = 64D² + A₀`.
+* `∂_s` of `|∇u|²` is taken from `HasDerivAt.norm_sq` for the `T_wM`-valued map `s ↦ ∇u(s)`; the double sum is used only for joint continuity.
+* `exists_abs_ext_sub_le` has `C = 3C₁ + 2C₀`, `κ = κ₀/2`; off the ball `∇v = 0` by `mgradient_eq_zero_of_notMem_tsupport`.
