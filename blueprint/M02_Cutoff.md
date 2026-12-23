@@ -13,3 +13,9 @@ For `z ∈ U_p`, `y = ψ(z)`, put `η = BL.chartLift I p y h`, `h(v) = χ(D v / 
 
 *Global.* Finitely many `U_p` cover `M`. `C, κ, r₀` are the max, min, min of the constants (all the conditions are monotone in `C` and `κ`). For `r₀ < r ≤ 1` use the cut-off of radius `r₀`: `C/r₀ ≤ (C/r₀)/r`, `C/r₀² ≤ (C/r₀²)/r²`, and `κ r₀ ≤ …`:
 it is `1` on `B(z, κr₀) ⊇ B(z, (κr₀) r)`, and vanishes off `B(z, r₀) ⊆ B(z, r)`. So the final constants are `C/r₀²` and `κr₀`.
+
+## Implementation notes
+* `η` is dilated by `2D/r` (not `D/r`), with `χ = 0` outside the unit ball and `χ = 1` on the ball of radius `1/2`: the support lies in the chart ball of radius `r/(2D)`, so `η = 0`
+  is immediate when `d(z,w) ≥ r`, including equality; accordingly `κ_p ≤ 1/(4D²)`.
+* Instead of the compactness argument for `t_p`, `U_p` is shrunk to a metric ball `B(p, δ/2)` with `B(p, δ)` inside the chart neighbourhood.
+* The covering step is `IsCompact.induction_on`.
